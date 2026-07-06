@@ -177,6 +177,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+
+  const resetPassword = async (email, token, newPassword) => {
+    try {
+      const { data } = await axios.post(
+        `${API_BASE_URL}/LoginResistarion/reset-password`,
+        { email, token, newPassword }
+      );
+      return { success: true, message: data?.message };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message ?? "Something went wrong. Please try again.",
+      };
+    }
+  };
   // ── PLAN SERVICES ──────────────────────────────────────────────────────────
 
   const createPlan = async (planName, price, employeeLimit) => {
@@ -253,12 +268,470 @@ export const AuthProvider = ({ children }) => {
 
   // ──────────────────────────────────────────────────────────────────────────
 
+
+  // ── TENANT SERVICES ───────────────────────────────────────────────────────
+
+
+  const getTenants = async () => {
+
+    try {
+
+      const token = localStorage.getItem("token");
+
+
+      const { data } = await axios.get(
+
+        `${API_BASE_URL}/Tenant`,
+
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+
+      );
+
+
+      return {
+        success: true,
+        data: data.data
+      };
+
+
+    }
+
+    catch (err) {
+
+      return {
+
+        success: false,
+
+        message:
+          err.response?.data?.message ??
+          "Failed to fetch tenants."
+
+      };
+
+    }
+
+  };
+
+
+
+
+
+
+  const getTenantById = async (id) => {
+
+
+    try {
+
+
+      const token = localStorage.getItem("token");
+
+
+      const { data } = await axios.get(
+
+        `${API_BASE_URL}/Tenant/${id}`,
+
+        {
+
+          headers: {
+
+            Authorization: `Bearer ${token}`
+
+          }
+
+        }
+
+      );
+
+
+
+      return {
+
+        success: true,
+
+        data: data.data
+
+      };
+
+
+    }
+
+    catch (err) {
+
+
+      return {
+
+        success: false,
+
+        message:
+          err.response?.data?.message ??
+          "Failed to fetch tenant."
+
+      };
+
+
+    }
+
+
+  };
+
+  const createTenant = async (tenant) => {
+
+
+    try {
+
+
+      const token = localStorage.getItem("token");
+
+
+
+      const { data } = await axios.post(
+
+        `${API_BASE_URL}/Tenant`,
+
+        tenant,
+
+        {
+
+          headers: {
+
+            Authorization: `Bearer ${token}`,
+
+            "Content-Type": "application/json"
+
+          }
+
+        }
+
+
+      );
+
+
+
+      return {
+
+        success: true,
+
+        data: data.data
+
+      };
+
+
+
+    }
+
+    catch (err) {
+
+
+      return {
+
+
+        success: false,
+
+
+        message:
+
+          err.response?.data?.message ??
+
+          "Failed to create tenant."
+
+
+      };
+
+
+    }
+
+
+
+  };
+
+  const updateTenant = async (tenant) => {
+
+    try {
+
+      const token = localStorage.getItem("token");
+
+      console.log("Update Payload:", tenant);
+
+
+      const { data } = await axios.put(
+
+        `${API_BASE_URL}/Tenant/${tenant.TenantId}`,
+
+        tenant,
+
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+
+      );
+
+
+      return {
+        success: true,
+        data: data.data,
+        message: data.message
+      };
+
+
+    }
+    catch (err) {
+
+      console.log("API ERROR", err.response);
+
+      return {
+        success: false,
+        message:
+          err.response?.data?.message ||
+          "Update failed"
+      };
+
+    }
+
+  };
+
+
+
+  const deleteTenant = async (id) => {
+
+
+    try {
+
+
+      const token = localStorage.getItem("token");
+
+
+      const { data } = await axios.delete(
+
+        `${API_BASE_URL}/Tenant/${id}`,
+
+        {
+
+          headers: {
+
+            Authorization: `Bearer ${token}`
+
+          }
+
+        }
+
+
+      );
+
+
+
+      return {
+
+        success: true,
+
+        data
+
+      };
+
+
+    }
+
+    catch (err) {
+
+
+      return {
+
+        success: false,
+
+        message:
+          err.response?.data?.message ??
+          "Failed to delete tenant."
+
+      };
+
+
+    }
+
+
+  };
+
+
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // ── ROLE SERVICES ──────────────────────────────────────────────────────────
+
+  const createRole = async (roleName, isActive) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.post(
+        `${API_BASE_URL}/Role/create`,
+        {
+          roleName,
+          isActive,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return {
+        success: false,
+        message:
+          err.response?.data?.message ??
+          err.response?.data?.title ??
+          "Failed to create role. Please try again.",
+      };
+    }
+  };
+
+  const getRoles = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.get(
+        `${API_BASE_URL}/Role/get-roles`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to fetch roles." };
+    }
+  };
+
+  const updateRole = async (id, roleName, isActive) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.put(
+        `${API_BASE_URL}/Role/update`,
+        {
+          roleId: id,
+          roleName,
+          isActive,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to update role." };
+    }
+  };
+
+  const deleteRole = async (id) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.delete(
+        `${API_BASE_URL}/Role/delete/${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to delete role." };
+    }
+  };
+
+  // ──────────────────────────────────────────────────────────────────────────
+// ── PERMISSION SERVICES ──────────────────────────────────────────────────
+
+  const getAllMenus = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.get(
+        `${API_BASE_URL}/Menu/get-all`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to fetch menus." };
+    }
+  };
+
+  const getRolePermissions = async (roleId, tenantId = null) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.get(
+        `${API_BASE_URL}/permissions`,
+        {
+          params: { roleId, tenantId: tenantId ?? undefined },
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      return { success: true, data }; // array of { permissionId, roleId, menuId, tenantId, isActive, createdOn }
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to fetch permissions." };
+    }
+  };
+
+  const addPermission = async (roleId, menuId, tenantId = null) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.post(
+        `${API_BASE_URL}/permissions`,
+        { roleId, menuId, tenantId, isActive: true },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to add permission." };
+    }
+  };
+
+  const removePermission = async (roleId, menuId, tenantId = null) => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.delete(
+        `${API_BASE_URL}/permissions`,
+        {
+          params: { roleId, menuId, tenantId: tenantId ?? undefined },
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      return { success: true, data };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message ?? "Failed to remove permission." };
+    }
+  };
+
+  // ────────────────────────────────────────────────────────────────────────
   return (
     <ApiService.Provider
       value={{
-        user, login, logout, sendOtp, verifyOtp, sendResetLink,
-        getUserById, uploadProfilePicture, updateProfile, changePassword,
-        createPlan, getPlans, updatePlan, deletePlan,
+        user,
+        login,
+        logout,
+
+        sendOtp,
+        verifyOtp,
+        sendResetLink,
+        resetPassword,
+
+        getUserById,
+        uploadProfilePicture,
+        updateProfile,
+        changePassword,
+
+
+        createPlan,
+        getPlans,
+        updatePlan,
+        deletePlan,
+
+
+        getTenants,
+        getTenantById,
+        createTenant,
+        updateTenant,
+        deleteTenant,
+
+
+        createRole,
+        getRoles,
+        updateRole,
+        deleteRole,
+
+        getAllMenus,
+        getRolePermissions,
+        addPermission,
+        removePermission,
+
       }}
     >
       {children}

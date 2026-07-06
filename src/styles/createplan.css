@@ -66,12 +66,12 @@
 }
 
 .cp-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 38px;
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: -0.02em;
-  line-height: 1;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 38px;
+    font-weight: 600;
+    color: #221e16;
+    letter-spacing: -0.02em;
+    line-height: 1;
 }
 
 .cp-title span {

@@ -41,6 +41,8 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import CreatePlan from "./pages/superadmin/CreatePlan";
 import PlanList from "./pages/superadmin/PlanList";
 import CreateTenant from "./pages/superadmin/CreateTenant";
+import Roles from "./pages/superadmin/Roles";
+import Permissions from "./pages/superadmin/Permissions";
 
 // ═══════════════════════════════════════════════════
 // ICON MAP
@@ -127,19 +129,31 @@ const SidebarNavItem = ({ menu, isActive, collapsed }) => {
           className={`sidebar-item sidebar-group-toggle ${!collapsed && open ? "open" : ""}`}
           onClick={collapsed ? handleCollapsedClick : () => setOpen((o) => !o)}
           title={collapsed ? menu.menuName : undefined}
+          style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", width: "100%" }}
         >
-          <span className="sidebar-item-icon">
+          <span className="sidebar-item-icon" style={{ flexShrink: 0 }}>
             <MenuIcon name={menu.icon} size={18} />
           </span>
           {!collapsed && (
             <>
-              <span className="sidebar-item-label">{menu.menuName}</span>
-              <ChevronDown size={13} className="sidebar-chevron" />
+              <span
+                className="sidebar-item-label"
+                style={{
+                  flex: "1 1 auto",
+                  minWidth: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  textAlign: "left",
+                }}
+              >
+                {menu.menuName}
+              </span>
+              <ChevronDown size={13} className="sidebar-chevron" style={{ flexShrink: 0, marginLeft: 6 }} />
             </>
           )}
           {collapsed && <ChevronRight size={10} className="collapsed-hint" />}
         </button>
-
         {!collapsed && open && (
           <div className="sidebar-sub">
             {menu.children.map((child) => (
@@ -149,7 +163,7 @@ const SidebarNavItem = ({ menu, isActive, collapsed }) => {
                 className={`sidebar-sub-item ${isActive(child.path) ? "active" : ""}`}
               >
                 <span className="sidebar-sub-dot" />
-                <MenuIcon name={child.icon} size={14} />
+                <MenuIcon name={child.icon} size={14} />   {/* ← change this line */}
                 <span>{child.menuName}</span>
               </Link>
             ))}
@@ -244,14 +258,16 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
               ))}
             </div>
           ) : (
-            menus.filter((m) => m.isActive).map((menu) => (
-              <SidebarNavItem
-                key={menu.menuId}
-                menu={menu}
-                isActive={isActive}
-                collapsed={collapsed}
-              />
-            ))
+            menus
+              .filter((m) => m.isActive && m.menuName?.trim())
+              .map((menu) => (
+                <SidebarNavItem
+                  key={menu.menuId}
+                  menu={menu}
+                  isActive={isActive}
+                  collapsed={collapsed}
+                />
+              ))
           )}
         </nav>
 
@@ -449,8 +465,12 @@ export default function App() {
             <Route path="superadmin/dashboard" element={<SuperAdminDashboard />} />
             <Route path="superadmin/plans/create" element={<CreatePlan />} />
             <Route path="superadmin/tenants/create" element={<CreateTenant />} />
-
             <Route path="superadmin/plans" element={<PlanList />} />
+            <Route path="superadmin/roles" element={<Roles />} />
+            <Route path="superadmin/menu-permissions" element={<Permissions />} />
+
+
+
             <Route path="profile" element={<Profile />} />
             <Route path="employees" element={<Employees />} />
             <Route path="attendance" element={<Attendance />} />

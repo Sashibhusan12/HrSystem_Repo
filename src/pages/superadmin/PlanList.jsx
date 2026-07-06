@@ -207,7 +207,7 @@ export default function CreatePlan() {
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <div className="cp-root">
+        <div>
             <Toast type={toast?.type} message={toast?.message} onClose={() => setToast(null)} />
 
             <DeleteModal

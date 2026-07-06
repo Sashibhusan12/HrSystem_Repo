@@ -1,38 +1,40 @@
 import React, { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import axios from "axios";
-import API_BASE_URL from "../../context/Apiconfig"; // ← single source of truth
+import { useAuth } from "../../context/AuthContext";
+
+
 
 export default function ResetPassword() {
+  const { resetPassword } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const email = searchParams.get("email");
   const token = searchParams.get("token");
 
-  const [newPassword, setNewPassword]         = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNew, setShowNew]                 = useState(false);
-  const [showConfirm, setShowConfirm]         = useState(false);
-  const [focused, setFocused]                 = useState(null);
-  const [loading, setLoading]                 = useState(false);
-  const [success, setSuccess]                 = useState(false);
-  const [error, setError]                     = useState("");
-  const [shake, setShake]                     = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [focused, setFocused] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [shake, setShake] = useState(false);
 
   // ── Password strength ────────────────────────────────────────────────────
   const getStrength = (pwd) => {
     if (!pwd) return null;
-    const hasUpper   = /[A-Z]/.test(pwd);
-    const hasLower   = /[a-z]/.test(pwd);
-    const hasNumber  = /[0-9]/.test(pwd);
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasLower = /[a-z]/.test(pwd);
+    const hasNumber = /[0-9]/.test(pwd);
     const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
     const score = [hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
-    if (pwd.length < 6)              return { label: "Too short", level: 0, color: "#ef4444" };
-    if (score <= 2)                  return { label: "Weak",      level: 1, color: "#f97316" };
-    if (score === 3)                 return { label: "Good",      level: 2, color: "#eab308" };
+    if (pwd.length < 6) return { label: "Too short", level: 0, color: "#ef4444" };
+    if (score <= 2) return { label: "Weak", level: 1, color: "#f97316" };
+    if (score === 3) return { label: "Good", level: 2, color: "#eab308" };
     if (score === 4 && pwd.length >= 10) return { label: "Strong", level: 3, color: "#22c55e" };
-    return { label: "Medium",        level: 2, color: "#eab308" };
+    return { label: "Medium", level: 2, color: "#eab308" };
   };
 
   const strength = getStrength(newPassword);
@@ -65,17 +67,18 @@ export default function ResetPassword() {
 
     try {
       setLoading(true);
-      await axios.post(`${API_BASE_URL}/reset-password`, { email, token, newPassword });
+      const result = await resetPassword(email, token, newPassword);
+      if (!result.success) {
+        setError(result.message);
+        triggerShake();
+        return;
+      }
       setSuccess(true);
       setTimeout(() => navigate("/"), 3000);
-    } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Please try again.");
-      triggerShake();
     } finally {
       setLoading(false);
     }
   };
-
   const passwordsMatch = confirmPassword && newPassword === confirmPassword;
   const passwordsMismatch = confirmPassword && newPassword !== confirmPassword;
 
@@ -440,7 +443,7 @@ export default function ResetPassword() {
               {
                 icon: (
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
                   </svg>
                 ),
                 title: "Link expires in 15 min",
@@ -464,7 +467,7 @@ export default function ResetPassword() {
               <div className="invalid-view">
                 <div className="invalid-icon-wrap">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
                   </svg>
                 </div>
                 <h3>Invalid reset link</h3>
@@ -510,7 +513,7 @@ export default function ResetPassword() {
               {error && (
                 <div className="error-banner">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
                   </svg>
                   {error}
                 </div>
@@ -534,8 +537,8 @@ export default function ResetPassword() {
                     />
                     <button type="button" className="eye-btn" onClick={() => setShowNew(v => !v)} tabIndex={-1}>
                       {showNew
-                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                       }
                     </button>
                   </div>
@@ -559,12 +562,12 @@ export default function ResetPassword() {
                 {/* Requirements checklist */}
                 {newPassword && (() => {
                   const reqs = [
-                    { label: "8+ characters",   met: newPassword.length >= 8 },
+                    { label: "8+ characters", met: newPassword.length >= 8 },
                     { label: "Uppercase letter", met: /[A-Z]/.test(newPassword) },
                     { label: "Lowercase letter", met: /[a-z]/.test(newPassword) },
-                    { label: "Number",           met: /[0-9]/.test(newPassword) },
-                    { label: "Special character",met: /[^A-Za-z0-9]/.test(newPassword) },
-                    { label: "Not too short",    met: newPassword.length >= 6 },
+                    { label: "Number", met: /[0-9]/.test(newPassword) },
+                    { label: "Special character", met: /[^A-Za-z0-9]/.test(newPassword) },
+                    { label: "Not too short", met: newPassword.length >= 6 },
                   ];
                   return (
                     <div className="requirements">
@@ -594,16 +597,16 @@ export default function ResetPassword() {
                     />
                     <button type="button" className="eye-btn" onClick={() => setShowConfirm(v => !v)} tabIndex={-1}>
                       {showConfirm
-                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                       }
                     </button>
                   </div>
                   {confirmPassword && (
                     <div className={`match-indicator ${passwordsMatch ? "ok" : "fail"}`}>
                       {passwordsMatch
-                        ? <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg> Passwords match</>
-                        : <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Passwords do not match</>
+                        ? <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12" /></svg> Passwords match</>
+                        : <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg> Passwords do not match</>
                       }
                     </div>
                   )}
@@ -618,11 +621,11 @@ export default function ResetPassword() {
                     {loading
                       ? <><div className="spinner" /> Updating password…</>
                       : <>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
-                          </svg>
-                          Set New Password
-                        </>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" />
+                        </svg>
+                        Set New Password
+                      </>
                     }
                   </div>
                 </button>
