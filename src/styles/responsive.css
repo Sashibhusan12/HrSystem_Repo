@@ -1,0 +1,236 @@
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE.CSS
+   Import this AFTER topNavbar.css and sidebar.css so
+   these rules can override defaults at each breakpoint.
+   Save it to: src/styles/responsive.css
+   ═══════════════════════════════════════════════════ */
+
+/* ---------- Base shell: sidebar + content side by side ---------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.app-body {
+  flex: 1 1 auto;
+  min-width: 0; /* prevents flex children from overflowing horizontally */
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.content-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Mobile close button inside sidebar header — hidden by default (desktop) */
+.sidebar-mobile-close-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  color: inherit;
+}
+
+/* Sidebar overlay backdrop for mobile drawer */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.sidebar-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mobile hamburger button — hidden by default (desktop), shown under 1024px */
+.mobile-menu-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  color: inherit;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Lock page scroll while the mobile drawer is open */
+body.sidebar-mobile-locked {
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════════
+   ≤ 1024px — TABLET
+   Sidebar auto-collapses to icon rail (handled in JS),
+   content padding tightens, dropdowns stay usable.
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .app-main {
+    padding: 16px;
+  }
+
+  .topbar-actions {
+    gap: 10px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   ≤ 768px — MOBILE / SMALL TABLET
+   Sidebar becomes an off-canvas drawer that slides in
+   over the content instead of pushing it.
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .sidebar-mobile-close-btn {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 260px;
+    max-width: 82vw;
+    z-index: 999;
+    transform: translateX(-100%);
+    transition: transform 0.28s ease;
+    box-shadow: none;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Ignore the desktop "collapsed" (icon-rail) state while in mobile drawer mode */
+  .sidebar.collapsed {
+    width: 260px;
+  }
+  .sidebar.collapsed .sidebar-item-label,
+  .sidebar.collapsed .sidebar-brand-text,
+  .sidebar.collapsed .sidebar-user-info {
+    display: inline-block;
+  }
+
+  .sidebar-overlay {
+    display: block;
+  }
+
+  .sidebar-collapse-btn {
+    display: none; /* desktop-only collapse toggle */
+  }
+
+  /* Content takes the full width; sidebar overlays instead of pushing it */
+  .app-body {
+    width: 100%;
+  }
+
+  .app-main {
+    padding: 12px;
+  }
+
+  .top-navbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.75rem;
+  }
+
+  .topbar-sep {
+    display: none;
+  }
+
+  /* Dropdown menus should not overflow the viewport on small screens */
+  .topbar-dropdown .dropdown-menu {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: 56px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   ≤ 480px — SMALL PHONES
+   Tighter spacing, smaller type, single-column content.
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+  .sidebar {
+    width: 240px;
+  }
+
+  .sidebar-brand-title {
+    font-size: 0.95rem;
+  }
+  .sidebar-brand-sub {
+    font-size: 0.7rem;
+  }
+
+  .app-main {
+    padding: 10px;
+  }
+
+  .content-card {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .topbar-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .topbar-badge {
+    font-size: 0.6rem;
+    min-width: 15px;
+    height: 15px;
+  }
+
+  /* Stack any inline form rows/tables inside pages down to one column */
+  .content-card table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Landscape phones — keep drawer usable when short viewport
+   ═══════════════════════════════════════════════════ */
+@media (max-height: 420px) and (orientation: landscape) {
+  .sidebar {
+    overflow-y: auto;
+  }
+  .sidebar-footer {
+    position: static;
+  }
+}

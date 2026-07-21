@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./styles/topNavbar.css";
 import "./styles/sidebar.css";
+import "./styles/responsive.css"; // ✅ NEW: responsive breakpoints
 import { ToastContainer } from "react-toastify";
 import {
   BrowserRouter as Router,
@@ -91,7 +92,7 @@ const RoleBasedRedirect = () => {
 // ═══════════════════════════════════════════════════
 // SIDEBAR NAV ITEM
 // ═══════════════════════════════════════════════════
-const SidebarNavItem = ({ menu, isActive, collapsed }) => {
+const SidebarNavItem = ({ menu, isActive, collapsed, onNavigate }) => {
   const [open, setOpen] = useState(false);
   const [flyout, setFlyout] = useState(false);
   const [flyoutY, setFlyoutY] = useState(0);
@@ -161,9 +162,10 @@ const SidebarNavItem = ({ menu, isActive, collapsed }) => {
                 key={child.menuId}
                 to={child.path}
                 className={`sidebar-sub-item ${isActive(child.path) ? "active" : ""}`}
+                onClick={onNavigate}
               >
                 <span className="sidebar-sub-dot" />
-                <MenuIcon name={child.icon} size={14} />   {/* ← change this line */}
+                <MenuIcon name={child.icon} size={14} />
                 <span>{child.menuName}</span>
               </Link>
             ))}
@@ -178,7 +180,7 @@ const SidebarNavItem = ({ menu, isActive, collapsed }) => {
                 key={child.menuId}
                 to={child.path}
                 className={`sidebar-flyout-item ${isActive(child.path) ? "active" : ""}`}
-                onClick={() => setFlyout(false)}
+                onClick={() => { setFlyout(false); onNavigate && onNavigate(); }}
               >
                 <MenuIcon name={child.icon} size={14} />
                 <span>{child.menuName}</span>
@@ -195,6 +197,7 @@ const SidebarNavItem = ({ menu, isActive, collapsed }) => {
       to={menu.path}
       className={`sidebar-item ${active ? "active" : ""}`}
       title={collapsed ? menu.menuName : undefined}
+      onClick={onNavigate}
     >
       <span className="sidebar-item-icon">
         <MenuIcon name={menu.icon} size={18} />
@@ -215,6 +218,17 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
 
   const isActive = (path) => location.pathname === path;
 
+  // ✅ Close the mobile drawer automatically whenever the route changes
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ✅ Lock body scroll while the mobile drawer is open
+  useEffect(() => {
+    document.body.classList.toggle("sidebar-mobile-locked", mobileOpen);
+    return () => document.body.classList.remove("sidebar-mobile-locked");
+  }, [mobileOpen]);
+
   const userInitials = user?.name
     ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
     : "HR";
@@ -227,7 +241,7 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
       />
       <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}>
         <div className="sidebar-header">
-          <Link to="/app" className="sidebar-brand">
+          <Link to="/app" className="sidebar-brand" onClick={() => setMobileOpen(false)}>
             <div className="sidebar-brand-icon">
               <BarChart2 size={17} strokeWidth={2.5} />
             </div>
@@ -238,12 +252,21 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
               </div>
             )}
           </Link>
+          {/* Desktop collapse toggle */}
           <button
             className="sidebar-collapse-btn"
             onClick={() => setCollapsed((c) => !c)}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
+          {/* Mobile close button, only visible on small screens via CSS */}
+          <button
+            className="sidebar-mobile-close-btn"
+            onClick={() => setMobileOpen(false)}
+            title="Close menu"
+          >
+            <X size={18} />
           </button>
         </div>
 
@@ -266,6 +289,7 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
                   menu={menu}
                   isActive={isActive}
                   collapsed={collapsed}
+                  onNavigate={() => setMobileOpen(false)}
                 />
               ))
           )}
@@ -273,7 +297,12 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
 
         <div className="sidebar-footer">
           <div className="sidebar-rule" />
-          <Link to="/app/settings" className="sidebar-item" title={collapsed ? "Settings" : undefined}>
+          <Link
+            to="/app/settings"
+            className="sidebar-item"
+            title={collapsed ? "Settings" : undefined}
+            onClick={() => setMobileOpen(false)}
+          >
             <span className="sidebar-item-icon"><Settings size={18} strokeWidth={1.8} /></span>
             {!collapsed && <span className="sidebar-item-label">Settings</span>}
           </Link>
@@ -344,29 +373,11 @@ const TopNavbar = ({ onMobileMenuToggle }) => {
         <Menu size={20} strokeWidth={2} />
       </button>
 
-      <div className={`topbar-search ${searchFocused ? "focused" : ""}`}>
-        <Search size={15} className="topbar-search-icon" />
-        <input
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-          placeholder="Search people, reports…"
-          className="topbar-search-input"
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setSearchFocused(false)}
-        />
-      </div>
-
       <div className="topbar-spacer" />
 
       <div className="topbar-actions">
         <button className="topbar-icon-btn" onClick={() => setLightMode((m) => !m)} title={lightMode ? "Dark mode" : "Light mode"}>
           {lightMode ? <Moon size={17} strokeWidth={2} /> : <Sun size={17} strokeWidth={2} />}
-        </button>
-        <button className="topbar-icon-btn" title="Activity">
-          <Activity size={17} strokeWidth={2} />
-        </button>
-        <button className="topbar-icon-btn" title="Messages">
-          <MessageSquare size={17} strokeWidth={2} />
         </button>
 
         <NavDropdown
@@ -411,7 +422,6 @@ const TopNavbar = ({ onMobileMenuToggle }) => {
           <NavDropdown.Divider />
           <NavDropdown.Item as={Link} to="/app/profile"><User size={14} /> Profile</NavDropdown.Item>
           <NavDropdown.Item as={Link} to="/app/settings"><Settings size={14} /> Settings</NavDropdown.Item>
-          {/* <NavDropdown.Item><Shield size={14} /> Security</NavDropdown.Item> */}
           <NavDropdown.Divider />
           <NavDropdown.Item className="text-danger" onClick={() => { window.location.href = "/"; }}>
             <LogOut size={14} /> Sign out
@@ -428,6 +438,33 @@ const TopNavbar = ({ onMobileMenuToggle }) => {
 const Layout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // ✅ Auto-collapse the sidebar on tablet widths, auto-expand back on desktop.
+  // Only acts on actual breakpoint *crossings* so it never fights a manual toggle.
+  useEffect(() => {
+    const TABLET_BREAKPOINT = 1024;
+    const MOBILE_BREAKPOINT = 768;
+    let wasTablet = window.innerWidth <= TABLET_BREAKPOINT && window.innerWidth > MOBILE_BREAKPOINT;
+
+    const handleResize = () => {
+      const width = window.innerWidth;
+      const isTablet = width <= TABLET_BREAKPOINT && width > MOBILE_BREAKPOINT;
+      const isMobile = width <= MOBILE_BREAKPOINT;
+
+      if (isMobile) {
+        // On mobile the sidebar becomes a full drawer; collapsed state is irrelevant there.
+        setMobileOpen((open) => (width > TABLET_BREAKPOINT ? false : open));
+      }
+      if (isTablet && !wasTablet) {
+        setCollapsed(true);
+      }
+      wasTablet = isTablet;
+    };
+
+    window.addEventListener("resize", handleResize);
+    handleResize();
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
@@ -454,7 +491,7 @@ const Layout = () => {
 // ═══════════════════════════════════════════════════
 export default function App() {
   return (
-    <AuthProvider>  {/* ✅ THIS WAS MISSING */}
+    <AuthProvider>
       <ToastContainer position="top-right" autoClose={3000} />
       <Router>
         <Routes>
@@ -468,8 +505,6 @@ export default function App() {
             <Route path="superadmin/plans" element={<PlanList />} />
             <Route path="superadmin/roles" element={<Roles />} />
             <Route path="superadmin/menu-permissions" element={<Permissions />} />
-
-
 
             <Route path="profile" element={<Profile />} />
             <Route path="employees" element={<Employees />} />

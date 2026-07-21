@@ -8,6 +8,22 @@ import "../../styles/createplan.css";
 import "../../styles/plan.css";
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Checkbox sizing — inline so it can never be overridden by a stray
+// `input { width: 100% }` rule elsewhere in createplan.css / plan.css.
+// If your checkboxes still render oversized after this, the rule is being
+// applied to something other than the input itself (e.g. a wrapping label).
+// ─────────────────────────────────────────────────────────────────────────────
+const checkboxStyle = {
+    width: "16px",
+    height: "16px",
+    minWidth: "16px",
+    minHeight: "16px",
+    flexShrink: 0,
+    accentColor: "#d4af37",
+    cursor: "pointer",
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Toast
 // ─────────────────────────────────────────────────────────────────────────────
 function Toast({ type, message, onClose }) {
@@ -21,6 +37,15 @@ function Toast({ type, message, onClose }) {
             </button>
         </div>
     );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Notify other mounted components (e.g. the sidebar's useMenus hook) that
+// role→menu permissions changed, so they can refetch without a full page
+// reload. useMenus listens for this event — see useMenus.js.
+// ─────────────────────────────────────────────────────────────────────────────
+function notifyMenusChanged() {
+    window.dispatchEvent(new CustomEvent("menus:refresh"));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,6 +81,7 @@ export default function Permissions() {
         getRolePermissions,
         addPermission,
         removePermission,
+        getTenants,
     } = useAuth();
 
     // ── Roles dropdown ───────────────────────────────────────────────────────
@@ -74,6 +100,10 @@ export default function Permissions() {
     const [permsLoading, setPermsLoading] = useState(false);
     const [permsError, setPermsError] = useState("");
 
+
+    const [tenants, setTenants] = useState([]);
+    const [selectedTenantId, setSelectedTenantId] = useState("");
+
     // ── Ids currently mid-flight (POST/DELETE in progress) ──────────────────
     const [pendingIds, setPendingIds] = useState(new Set());
 
@@ -87,14 +117,18 @@ export default function Permissions() {
     const loadRoles = async () => {
         setRolesLoading(true);
         setRolesError("");
-        const result = await getRoles();
-        if (result.success) {
-            setRoles(result.data);
-            if (result.data.length > 0 && !selectedRoleId) {
-                setSelectedRoleId(String(result.data[0].roleId ?? result.data[0].id));
+        try {
+            const result = await getRoles();
+            if (result.success) {
+                setRoles(result.data);
+                if (result.data.length > 0 && !selectedRoleId) {
+                    setSelectedRoleId(String(result.data[0].roleId ?? result.data[0].id));
+                }
+            } else {
+                setRolesError(result.message || "Failed to fetch roles.");
             }
-        } else {
-            setRolesError(result.message);
+        } catch (err) {
+            setRolesError(err?.message || "Failed to fetch roles.");
         }
         setRolesLoading(false);
     };
@@ -103,38 +137,73 @@ export default function Permissions() {
     const loadMenus = async () => {
         setMenusLoading(true);
         setMenusError("");
-        const result = await getAllMenus();
-        if (result.success) {
-            setMenus(result.data);
-        } else {
-            setMenusError(result.message);
+        try {
+            const result = await getAllMenus();
+            if (result.success) {
+                setMenus(result.data);
+            } else {
+                setMenusError(result.message || "Failed to fetch menus.");
+            }
+        } catch (err) {
+            setMenusError(err?.message || "Failed to fetch menus.");
         }
         setMenusLoading(false);
     };
 
-    useEffect(() => { loadRoles(); loadMenus(); }, []);
+    useEffect(() => {
+        loadRoles();
+        loadMenus();
+        loadTenants();
+    }, []);
+
+    const loadTenants = async () => {
+        const result = await getTenants();
+
+        if (result.success) {
+            setTenants(result.data);
+        }
+    };
 
     // ── Load permissions whenever the selected role changes ────────────────
-    const loadPermissionsForRole = async (roleId) => {
+    const loadPermissionsForRole = async (roleId, tenantId = "") => {
         if (!roleId) return;
+
         setPermsLoading(true);
         setPermsError("");
-        const result = await getRolePermissions(Number(roleId));
-        if (result.success) {
-            const ids = (result.data || [])
-                .filter((p) => p.isActive !== false)
-                .map((p) => p.menuId);
-            setCheckedIds(new Set(ids));
-        } else {
-            setPermsError(result.message);
+
+        try {
+            const result = await getRolePermissions(
+                Number(roleId),
+                tenantId || null
+            );
+
+            if (result.success) {
+                const ids = (result.data || [])
+                    .filter(p => p.isActive !== false)
+                    .map(p => p.menuId);
+
+                setCheckedIds(new Set(ids));
+            } else {
+                setPermsError(result.message);
+                setCheckedIds(new Set());
+            }
+        }
+        catch (err) {
+            setPermsError(err.message);
             setCheckedIds(new Set());
         }
+
         setPermsLoading(false);
     };
 
     useEffect(() => {
-        if (selectedRoleId) loadPermissionsForRole(selectedRoleId);
-    }, [selectedRoleId]);
+        if (selectedRoleId) {
+            loadPermissionsForRole(
+                selectedRoleId,
+                selectedTenantId
+            );
+        }
+    }, [selectedRoleId, selectedTenantId]);
 
     const menuTree = useMemo(() => buildMenuTree(menus), [menus]);
 
@@ -164,11 +233,39 @@ export default function Permissions() {
             return next;
         });
 
-        const results = await Promise.all(
-            idsToChange.map((id) =>
-                targetChecked ? addPermission(roleId, id) : removePermission(roleId, id)
-            )
-        );
+        let results;
+        try {
+            results = await Promise.all(
+                idsToChange.map((id) =>
+                    targetChecked
+                        ? addPermission(
+                            roleId,
+                            id,
+                            selectedTenantId || null
+                        )
+                        : removePermission(
+                            roleId,
+                            id,
+                            selectedTenantId || null
+                        )
+                )
+            );
+        } catch (err) {
+            // Whole batch failed unexpectedly (e.g. thrown network error) —
+            // roll back everything.
+            setCheckedIds((prev) => {
+                const next = new Set(prev);
+                idsToChange.forEach((id) => (targetChecked ? next.delete(id) : next.add(id)));
+                return next;
+            });
+            showToast("error", err?.message || "Failed to save permission changes.");
+            setPendingIds((prev) => {
+                const next = new Set(prev);
+                idsToChange.forEach((id) => next.delete(id));
+                return next;
+            });
+            return;
+        }
 
         const failedIds = idsToChange.filter((_, i) => !results[i].success);
 
@@ -188,6 +285,10 @@ export default function Permissions() {
                     ? `"${menu.menuName}" access granted.`
                     : `"${menu.menuName}" access removed.`
             );
+            // FIX: tell the sidebar (useMenus) to refetch now that this
+            // role's menu access actually changed. Without this, the
+            // sidebar keeps showing stale menus until a full page reload.
+            notifyMenusChanged();
         }
 
         setPendingIds((prev) => {
@@ -209,6 +310,32 @@ export default function Permissions() {
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <div>
+            {/* TEMP brute-force fix: overrides any global checkbox CSS (including
+                ::before/::after pseudo-elements) that inline styles can't reach.
+                Remove once the real rule in createplan.css/plan.css is found and fixed. */}
+            <style>{`
+                .cp-fields input[type="checkbox"],
+                .cp-fields input[type="checkbox"]::before,
+                .cp-fields input[type="checkbox"]::after {
+                    all: revert !important;
+                    width: 16px !important;
+                    height: 16px !important;
+                    min-width: 16px !important;
+                    min-height: 16px !important;
+                    max-width: 16px !important;
+                    max-height: 16px !important;
+                    flex-shrink: 0 !important;
+                    accent-color: #d4af37 !important;
+                    position: static !important;
+                    inset: auto !important;
+                    content: none !important;
+                }
+                .cp-menu-row-label,
+                .cp-menu-row-label span {
+                    color: #f2e8d5 !important;
+                    opacity: 1 !important;
+                }
+            `}</style>
             <Toast type={toast?.type} message={toast?.message} onClose={() => setToast(null)} />
 
             {/* ── Header ────────────────────────────────────────────────────────── */}
@@ -277,7 +404,34 @@ export default function Permissions() {
                             </span>
                         </div>
                     </div>
+                    <div className="cp-field">
+                        <label className="cp-label">
+                            Tenant <span style={{ color: "#9CA3AF" }}>(Optional)</span>
+                        </label>
 
+                        <select
+                            className="cp-input"
+                            value={selectedTenantId}
+                            onChange={(e) => {
+                                setSelectedTenantId(e.target.value);
+                            }}
+                        >
+                            <option value="">All Tenants</option>
+
+                            {tenants.map((tenant) => (
+                                <option
+                                    key={tenant.tenantId}
+                                    value={tenant.tenantId}
+                                >
+                                    {tenant.companyName}
+                                </option>
+                            ))}
+                        </select>
+
+                        <span className="cp-input-hint">
+                            Leave empty to display all tenants.
+                        </span>
+                    </div>
                     <div className="cp-divider" />
 
                     {permsError && (
@@ -321,6 +475,7 @@ export default function Permissions() {
                                 return (
                                     <div key={menu.menuId} style={{ marginBottom: "0.5rem" }}>
                                         <label
+                                            className="cp-menu-row-label"
                                             style={{
                                                 display: "flex",
                                                 alignItems: "center",
@@ -346,9 +501,10 @@ export default function Permissions() {
                                                     }}
                                                     onChange={() => toggleMenu(menu)}
                                                     disabled={rowBusy}
+                                                    style={checkboxStyle}
                                                 />
                                             )}
-                                            <span>{menu.menuName}</span>
+                                            <span style={{ color: "#f2e8d5" }}>{menu.menuName}</span>
                                         </label>
 
                                         {menu.children.length > 0 && (
@@ -358,12 +514,14 @@ export default function Permissions() {
                                                     return (
                                                         <label
                                                             key={child.menuId}
+                                                            className="cp-menu-row-label"
                                                             style={{
                                                                 display: "flex",
                                                                 alignItems: "center",
                                                                 gap: "0.6rem",
                                                                 padding: "0.4rem 0.75rem",
                                                                 borderRadius: "8px",
+                                                                margin: "10px",
                                                                 cursor: childBusy ? "default" : "pointer",
                                                                 background: checkedIds.has(child.menuId)
                                                                     ? "rgba(212, 175, 55, 0.08)"
@@ -380,9 +538,10 @@ export default function Permissions() {
                                                                     checked={checkedIds.has(child.menuId)}
                                                                     onChange={() => toggleMenu(child)}
                                                                     disabled={childBusy}
+                                                                    style={checkboxStyle}
                                                                 />
                                                             )}
-                                                            <span>{child.menuName}</span>
+                                                            <span style={{ color: "#e8dcc4" }}>{child.menuName}</span>
                                                         </label>
                                                     );
                                                 })}

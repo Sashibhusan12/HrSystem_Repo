@@ -629,13 +629,13 @@ export const AuthProvider = ({ children }) => {
   };
 
   // ──────────────────────────────────────────────────────────────────────────
-// ── PERMISSION SERVICES ──────────────────────────────────────────────────
+  // ── PERMISSION SERVICES ──────────────────────────────────────────────────
 
   const getAllMenus = async () => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.get(
-        `${API_BASE_URL}/Menu/get-all`,
+        `${API_BASE_URL}/Menu/get-all-menus`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return { success: true, data };
@@ -648,7 +648,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.get(
-        `${API_BASE_URL}/permissions`,
+        `${API_BASE_URL}/RoleMenuPermission`,
         {
           params: { roleId, tenantId: tenantId ?? undefined },
           headers: { Authorization: `Bearer ${token}` },
@@ -664,7 +664,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.post(
-        `${API_BASE_URL}/permissions`,
+        `${API_BASE_URL}/RoleMenuPermission`,
         { roleId, menuId, tenantId, isActive: true },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -678,7 +678,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.delete(
-        `${API_BASE_URL}/permissions`,
+        `${API_BASE_URL}/RoleMenuPermission`,
         {
           params: { roleId, menuId, tenantId: tenantId ?? undefined },
           headers: { Authorization: `Bearer ${token}` },
@@ -690,6 +690,32 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const getDashboard = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const { data } = await axios.get(
+        `${API_BASE_URL}/Dashboard/dashboard`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      return {
+        success: true,
+        data: data.data,
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message:
+          err.response?.data?.message ??
+          "Failed to load dashboard.",
+      };
+    }
+  };
   // ────────────────────────────────────────────────────────────────────────
   return (
     <ApiService.Provider
@@ -731,7 +757,7 @@ export const AuthProvider = ({ children }) => {
         getRolePermissions,
         addPermission,
         removePermission,
-
+        getDashboard,
       }}
     >
       {children}
@@ -739,6 +765,7 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// Paste this in place of the existing useMenus export inside AuthContext.jsx
 export const useMenus = () => {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -746,45 +773,58 @@ export const useMenus = () => {
 
   const normalizePath = (path) => {
     if (!path) return "/app";
-    if (path.startsWith("/app")) return path;
+    if (path === "/app" || path.startsWith("/app/")) return path;
     if (path.startsWith("/")) return `/app${path}`;
     return `/app/${path}`;
   };
 
-  useEffect(() => {
-    const fetchMenus = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) { setMenus([]); setLoading(false); return; }
-        const res = await fetch(`${API_BASE_URL}/Menu/get-menus`, {
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        });
+  const fetchMenus = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const token = localStorage.getItem("token");
+      if (!token) { setMenus([]); setLoading(false); return; }
+      const res = await fetch(`${API_BASE_URL}/Menu/get-menus`, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      });
 
-        if (res.status === 401 || res.status === 403) {
-          ["user", "token", "tenantId", "role"].forEach((k) => localStorage.removeItem(k));
-          window.location.href = "/";
-          return;
-        }
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const flat = await res.json();
-        const map = {};
-        flat.forEach((m) => { map[m.menuId] = { ...m, path: normalizePath(m.path), children: [] }; });
-        const roots = [];
-        flat.forEach((m) => {
-          if (m.parentId && map[m.parentId]) { map[m.parentId].children.push(map[m.menuId]); }
-          else { roots.push(map[m.menuId]); }
-        });
-        setMenus(roots);
-      } catch (err) {
-        console.error("Menu fetch error:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
+      if (res.status === 401 || res.status === 403) {
+        ["user", "token", "tenantId", "role"].forEach((k) => localStorage.removeItem(k));
+        window.location.href = "/";
+        return;
       }
-    };
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const flat = await res.json();
+      const map = {};
+      flat.forEach((m) => { map[m.menuId] = { ...m, path: normalizePath(m.path), children: [] }; });
+      const roots = [];
+      flat.forEach((m) => {
+        if (m.parentId && map[m.parentId]) { map[m.parentId].children.push(map[m.menuId]); }
+        else { roots.push(map[m.menuId]); }
+      });
+      setMenus(roots);
+    } catch (err) {
+      console.error("Menu fetch error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchMenus();
+
+    // FIX: refetch whenever something (e.g. the Permissions page) signals
+    // that role→menu assignments changed, so the sidebar updates without
+    // requiring a full page reload. See Permissions.jsx — it dispatches
+    // this event after every successful add/remove permission call.
+    const handleRefresh = () => fetchMenus();
+    window.addEventListener("menus:refresh", handleRefresh);
+    return () => window.removeEventListener("menus:refresh", handleRefresh);
   }, []);
 
-  return { menus, loading, error };
+  // Exposed so any consumer can force a refetch directly too (e.g. a
+  // manual "Refresh" button), not just via the event.
+  return { menus, loading, error, refetchMenus: fetchMenus };
 };
