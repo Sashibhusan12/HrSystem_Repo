@@ -30,20 +30,29 @@ import Nav from "react-bootstrap/Nav";
 import NavDropdown from "react-bootstrap/NavDropdown";
 
 import Login from "./pages/auth/Login";
-import Dashboard from "./pages/hr/Dashboard";
 import SuperAdminDashboard from "./pages/superadmin/SuperAdminDashboard";
 import Profile from "./pages/superadmin/Profile";
 import SettingsPage from "./pages/superadmin/SettingsPage";
-import Employees from "./pages/hr/Employees";
-import Attendance from "./pages/hr/Attendance";
-import Payroll from "./pages/hr/Payroll";
-import Analytics from "./pages/hr/Analytics";
 import ResetPassword from "./pages/auth/ResetPassword";
 import CreatePlan from "./pages/superadmin/CreatePlan";
 import PlanList from "./pages/superadmin/PlanList";
 import CreateTenant from "./pages/superadmin/CreateTenant";
 import Roles from "./pages/superadmin/Roles";
 import Permissions from "./pages/superadmin/Permissions";
+import UserManagementPage from "./pages/superadmin/User";
+
+import CompanyProfilePage from "./pages/hr/CompanyProfile";
+import BranchManagement from "./pages/hr/BranchManagement";
+import DepartmentManagement from "./pages/hr/DepartmentManagement";
+import DesignationManagement from "./pages/hr/DesignationManagement";
+import EmployeeCategories from "./pages/hr/EmployeeCategories";
+import EmploymentTypes from "./pages/hr/EmploymentTypes";
+import ShiftManagement from "./pages/hr/ShiftManagement";
+import Holidaycalendar from "./pages/hr/Holidaycalendar";
+import Leavetypes from "./pages/hr/Leavetypes";
+import AttendanceRules from "./pages/hr/AttendanceRules";
+import Salarycomponents from "./pages/hr/Salarycomponents";
+import EmployeeMaster from "./pages/hr/Employeemaster";
 
 // ═══════════════════════════════════════════════════
 // ICON MAP
@@ -81,11 +90,11 @@ const RoleBasedRedirect = () => {
   const { user } = useAuth();
   switch (user?.role) {
     case "1": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "2": return <Navigate to="/app/dashboard" replace />;
-    case "3": return <Navigate to="/app/employees" replace />;
-    case "4": return <Navigate to="/app/attendance" replace />;
-    case "5": return <Navigate to="/app/analytics" replace />;
-    default: return <Navigate to="/app/employees" replace />;
+    case "2": return <Navigate to="/app/superadmin/dashboard" replace />;
+    case "3": return <Navigate to="/app/superadmin/dashboard" replace />;
+    case "4": return <Navigate to="/app/superadmin/dashboard" replace />;
+    case "5": return <Navigate to="/app/superadmin/dashboard" replace />;
+    default: return <Navigate to="/app/superadmin/dashboard" replace />;
   }
 };
 
@@ -502,15 +511,26 @@ export default function App() {
             <Route path="superadmin/dashboard" element={<SuperAdminDashboard />} />
             <Route path="superadmin/plans/create" element={<CreatePlan />} />
             <Route path="superadmin/tenants/create" element={<CreateTenant />} />
-            <Route path="superadmin/plans" element={<PlanList />} />
+            <Route path="plans" element={<PlanList />} />
             <Route path="superadmin/roles" element={<Roles />} />
             <Route path="superadmin/menu-permissions" element={<Permissions />} />
+            <Route path="superadmin/User" element={<UserManagementPage />} />
 
+            <Route path="CompanyProfile" element={<CompanyProfilePage />} />
+            <Route path="BranchManagement" element={<BranchManagement />} />
+            <Route path="DepartmentManagement" element={<DepartmentManagement />} />
+            <Route path="DesignationManagement" element={<DesignationManagement />} />
+            <Route path="EmployeeCategories" element={<EmployeeCategories />} />
+            <Route path="EmploymentTypes" element={<EmploymentTypes />} />
+            <Route path="ShiftManagement" element={<ShiftManagement />} />
+            <Route path="Holidaycalendar" element={<Holidaycalendar />} />
+            <Route path="Leavetypes" element={<Leavetypes />} />
+            <Route path="AttendanceRules" element={<AttendanceRules />} />
+            <Route path="Salarycomponents" element={<Salarycomponents />} />
+            <Route path="EmployeeMaster" element={<EmployeeMaster />} />
+            
+ 
             <Route path="profile" element={<Profile />} />
-            <Route path="employees" element={<Employees />} />
-            <Route path="attendance" element={<Attendance />} />
-            <Route path="payroll" element={<Payroll />} />
-            <Route path="analytics" element={<Analytics />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Routes>

@@ -56,7 +56,7 @@ const Login = () => {
       if (result.role === "1") {          // "1" = SuperAdmin
         navigate("/app/superadmin/dashboard");
       } else {
-        navigate("/app/employees");       // other roles
+        navigate("/app/superadmin/dashboard");       // other roles
       }
     } else {
       setErrorMsg(result.message);
