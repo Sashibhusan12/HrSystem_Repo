@@ -15,8 +15,12 @@
 }
 
 /* ── Brand ground (pine) ─────────────────────────────────────────────── */
+/* Always exactly one screen tall, so it can never make the page scroll. */
 .au-brand {
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -79,6 +83,9 @@
 .au-ledger {
   position: relative;
   z-index: 1;
+  flex: 0 1 auto; /* decorative: gives up its height first on short screens */
+  min-height: 0;
+  overflow: hidden;
   color: var(--c-pine-ink-2);
   opacity: .5;
   -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
@@ -437,6 +444,13 @@
   border: 0;
 }
 
+/* ── Short laptop screens: tighter spacing so the form fits ──────────── */
+@media (min-width: 960px) and (max-height: 720px) {
+  .au-brand { gap: 28px; padding-top: 32px; padding-bottom: 32px; }
+  .au-main { padding-top: 20px; padding-bottom: 20px; }
+  .au-card { padding-top: 26px; padding-bottom: 22px; }
+}
+
 /* ── Below 960px: pine collapses to a top band ───────────────────────── */
 @media (max-width: 959.98px) {
   .au-root {
@@ -444,6 +458,8 @@
     grid-template-rows: auto 1fr;
   }
   .au-brand {
+    position: relative;
+    height: auto;
     gap: 6px;
     padding: 18px 16px 20px;
   }
@@ -460,7 +476,7 @@
   }
   .au-main {
     align-items: flex-start;
-    padding: 24px 16px 40px;
+    padding: 24px 16px;
   }
 }
 

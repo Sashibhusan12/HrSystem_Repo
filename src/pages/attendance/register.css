@@ -1,0 +1,24 @@
+.ar-wrap { overflow: auto; max-height: 70vh; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); -webkit-overflow-scrolling: touch; }
+.ar-table { border-collapse: separate; border-spacing: 0; font-size: .78rem; min-width: 100%; }
+.ar-table th, .ar-table td { border-bottom: 1px solid var(--c-line); border-right: 1px solid var(--c-line); padding: 0; text-align: center; color: var(--c-ink); }
+.ar-table thead th { position: sticky; top: 0; z-index: 2; background: var(--c-sunken); font-weight: 600; color: var(--c-ink-2); padding: .4rem .2rem; }
+.ar-table .ar-day { min-width: 32px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ar-table .ar-day small { display: block; font-size: .64rem; font-weight: 500; color: var(--c-ink-3); }
+.ar-table .ar-emp { position: sticky; left: 0; z-index: 1; background: var(--c-surface); text-align: left; padding: .45rem .7rem; min-width: 190px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--c-line); }
+.ar-table thead .ar-emp { z-index: 3; background: var(--c-sunken); }
+.ar-table .ar-emp small { display: block; color: var(--c-ink-3); font-size: .7rem; }
+.ar-table .ar-off { background: var(--c-sunken); }
+.ar-table .ar-hol { background: var(--c-plum-soft); }
+.ar-table .ar-sum { min-width: 40px; padding: .4rem .3rem; font-variant-numeric: tabular-nums; font-weight: 600; background: var(--c-sunken); }
+.ar-table tbody tr:hover td { background: var(--c-hover); }
+.ar-cell { display: block; padding: .42rem 0; font-weight: 700; font-size: .7rem; }
+.ar-P  { color: var(--c-green); }
+.ar-L  { color: var(--c-saffron); }
+.ar-HD { color: var(--c-orange); }
+.ar-A  { color: var(--c-rose); background: var(--c-rose-soft); }
+.ar-LV { color: var(--c-sky); background: var(--c-sky-soft); }
+.ar-H  { color: var(--c-plum); }
+.ar-WO { color: var(--c-ink-3); }
+.ar-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .8rem; color: var(--c-ink-2); }
+.ar-legend span b { margin-right: .3rem; }
+@media (max-width: 640px) { .ar-table .ar-emp { min-width: 130px; max-width: 150px; } .ar-wrap { max-height: 65vh; } }

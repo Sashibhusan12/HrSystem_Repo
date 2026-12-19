@@ -1,0 +1,182 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   EVERGREEN REGISTRY — the HRMS design system tokens.
+   Every stylesheet in the app reads colours, type and radii from here, so the
+   light / dark switch (body.theme-dark) re-themes the whole product at once.
+
+   Palette
+     pine     #0F3B35  sidebar / brand ground
+     jade     #157A62  primary action, focus, selection
+     canvas   #EEF2EF  app background (cool sage grey, never cream)
+     surface  #FFFFFF  cards, tables, modals
+     ink      #12201D  text
+     saffron  #B97A12  attention (pending, late)
+     rose     #B4413A  destructive / absent
+   Type
+     Instrument Serif — page titles and greetings only
+     Instrument Sans  — everything else, tabular figures for numbers
+═══════════════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap');
+
+:root {
+  /* surfaces */
+  --c-canvas:   #EEF2EF;
+  --c-surface:  #FFFFFF;
+  --c-sunken:   #F5F8F6;
+  --c-hover:    #F0F5F2;
+  --c-line:     #DCE4E0;
+  --c-line-strong: #C5D1CC;
+
+  /* text */
+  --c-ink:   #12201D;
+  --c-ink-2: #4A5B56;
+  --c-ink-3: #7A8A84;
+  --c-on-accent: #FFFFFF;
+
+  /* brand */
+  --c-pine:      #0F3B35;
+  --c-pine-2:    #164A43;
+  --c-pine-ink:  #D7E7E1;
+  --c-pine-ink-2:#8FB0A6;
+  --c-jade:      #157A62;
+  --c-jade-strong:#0F6450;
+  --c-jade-soft: #DDF0E8;
+  --c-jade-ring: rgba(21, 122, 98, .22);
+
+  /* status */
+  --c-saffron: #B97A12;  --c-saffron-soft: #FBF0DA;
+  --c-rose:    #B4413A;  --c-rose-soft:    #F8E4E1;
+  --c-sky:     #2C66A8;  --c-sky-soft:     #E1ECF8;
+  --c-plum:    #6B4AA6;  --c-plum-soft:    #ECE5F7;
+  --c-green:   #1E7B4C;  --c-green-soft:   #DFF2E6;
+  --c-orange:  #C2581C;  --c-orange-soft:  #FBE7DA;
+
+  /* elevation: hairlines first, shadow only for things that float */
+  --shadow-float: 0 18px 48px -12px rgba(15, 40, 35, .28), 0 2px 6px rgba(15, 40, 35, .08);
+  --shadow-raise: 0 1px 2px rgba(15, 40, 35, .06);
+
+  /* shape */
+  --r-xs: 6px; --r-sm: 9px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px;
+
+  /* type */
+  --font-sans:  'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono:  ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* layout */
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 64px;
+  --gutter: clamp(16px, 2.6vw, 32px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+
+  color-scheme: light;
+}
+
+/* Legacy aliases are declared on body too, so they re-resolve when
+   body.theme-dark swaps the tokens (a var() alias on :root alone would
+   freeze the light values). */
+:root, body {
+  /* ── legacy aliases: older stylesheets & inline styles still read these ── */
+  --gold-primary:   var(--c-jade);
+  --gold-light:     var(--c-jade);
+  --gold-pale:      var(--c-jade-soft);
+  --navy-deep:      var(--c-canvas);
+  --navy-mid:       var(--c-sunken);
+  --navy-surface:   var(--c-surface);
+  --navy-card:      var(--c-surface);
+  --navy-border:    var(--c-line);
+  --text-primary:   var(--c-ink);
+  --text-secondary: var(--c-ink-2);
+  --text-muted:     var(--c-ink-3);
+  --accent-red:     var(--c-rose);
+  --accent-teal:    var(--c-jade);
+  --glass-bg:       var(--c-surface);
+  --glass-border:   var(--c-line);
+  --shadow-gold:    var(--c-jade-ring);
+  --shadow-deep:    rgba(15, 40, 35, .25);
+  --transition-fluid: var(--ease);
+}
+
+body.theme-dark {
+  --c-canvas:   #0A1412;
+  --c-surface:  #111E1B;
+  --c-sunken:   #0D1816;
+  --c-hover:    #172724;
+  --c-line:     #213431;
+  --c-line-strong: #2E4540;
+
+  --c-ink:   #E4ECE8;
+  --c-ink-2: #A9BAB4;
+  --c-ink-3: #6E827B;
+  --c-on-accent: #06201A;
+
+  --c-pine:      #071B18;
+  --c-pine-2:    #0E2A25;
+  --c-jade:      #3CC49A;
+  --c-jade-strong:#5BD6AE;
+  --c-jade-soft: rgba(60, 196, 154, .14);
+  --c-jade-ring: rgba(60, 196, 154, .28);
+
+  --c-saffron: #E5A93C;  --c-saffron-soft: rgba(229, 169, 60, .14);
+  --c-rose:    #EE7F76;  --c-rose-soft:    rgba(238, 127, 118, .14);
+  --c-sky:     #7AB0EE;  --c-sky-soft:     rgba(122, 176, 238, .14);
+  --c-plum:    #B9A0EA;  --c-plum-soft:    rgba(185, 160, 234, .14);
+  --c-green:   #5FD08F;  --c-green-soft:   rgba(95, 208, 143, .14);
+  --c-orange:  #F39A62;  --c-orange-soft:  rgba(243, 154, 98, .14);
+
+  --shadow-float: 0 18px 48px -12px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .3);
+  --shadow-deep: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+/* ── base ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1, h2, h3, h4, h5, h6 { color: var(--c-ink); font-family: var(--font-sans); letter-spacing: -.01em; }
+
+input, select, textarea, button { font-family: inherit; }
+
+a { color: var(--c-jade); }
+
+::selection { background: var(--c-jade-soft); color: var(--c-ink); }
+
+:focus-visible { outline: 2px solid var(--c-jade); outline-offset: 2px; }
+
+/* Bootstrap is loaded globally; keep its defaults from fighting the theme. */
+body .table { --bs-table-bg: transparent; --bs-table-color: var(--c-ink); --bs-table-border-color: var(--c-line); }
+body .form-control, body .form-select {
+  background-color: var(--c-surface); color: var(--c-ink); border-color: var(--c-line);
+}
+body .form-control:focus, body .form-select:focus { border-color: var(--c-jade); box-shadow: 0 0 0 3px var(--c-jade-ring); }
+body .modal-content { background: var(--c-surface); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
+
+/* toast notifications */
+:root, body { --toastify-font-family: var(--font-sans); --toastify-color-success: var(--c-jade); --toastify-color-error: var(--c-rose); }
+.Toastify__toast { border-radius: var(--r-md); border: 1px solid var(--c-line); box-shadow: var(--shadow-float); }
+
+/* scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--c-line-strong) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* shared keyframes */
+@keyframes hx-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hx-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes hx-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%, 100% { opacity: .4; } 50% { opacity: .9; } }

@@ -1,0 +1,24 @@
+.hx-face-hint { font-size: .88rem; color: var(--c-ink-2); }
+.hx-face-frame { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #050a09; border-radius: var(--r-lg); overflow: hidden; border: 2px solid var(--c-line); transition: border-color .2s; }
+.hx-face-frame.ok { border-color: var(--c-jade); }
+.hx-face-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.hx-face-guide { position: absolute; left: 50%; top: 48%; width: 46%; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); border: 2px dashed rgba(255,255,255,.5); border-radius: 50%; pointer-events: none; transition: border-color .2s; }
+.hx-face-frame.ok .hx-face-guide { border-style: solid; border-color: #3CC49A; }
+.hx-face-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; padding: 1.5rem; text-align: center; color: #fff; background: rgba(5, 18, 15, .66); font-size: .92rem; }
+.hx-face-overlay.error { color: #FFD3CE; }
+.hx-face-status { display: flex; align-items: center; gap: .4rem; font-size: .88rem; color: var(--c-saffron); }
+.hx-face-status.ok { color: var(--c-green); }
+@media (max-width: 640px) { .hx-face-frame { aspect-ratio: 3 / 4; } }
+
+.hx-thumb { width: 44px; height: 44px; border-radius: var(--r-sm); object-fit: cover; border: 1px solid var(--c-line); background: var(--c-sunken); }
+.hx-evidence-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.hx-evidence-grid figure { margin: 0; display: flex; flex-direction: column; gap: .35rem; }
+.hx-evidence-grid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-md); border: 1px solid var(--c-line); background: var(--c-sunken); }
+.hx-evidence-grid figcaption { font-size: .8rem; color: var(--c-ink-2); }
+.hx-evidence-empty { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r-md); border: 1px dashed var(--c-line-strong); display: grid; place-items: center; color: var(--c-ink-3); font-size: .8rem; }
+@media (max-width: 640px) { .hx-evidence-grid { grid-template-columns: 1fr 1fr; } }
+
+.hx-punch-checks { display: flex; flex-direction: column; gap: .3rem; font-size: .82rem; }
+.hx-punch-checks span { display: inline-flex; align-items: center; gap: .35rem; }
+.hx-punch-checks .ok { color: var(--c-ink-2); }
+.hx-punch-checks .warn { color: var(--c-saffron); }

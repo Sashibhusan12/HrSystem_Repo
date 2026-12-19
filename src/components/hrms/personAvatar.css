@@ -1,0 +1,18 @@
+.pa { position: relative; display: inline-flex; flex-shrink: 0; }
+.pa-face {
+  border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  font-weight: 700; letter-spacing: .01em; line-height: 1; user-select: none;
+}
+.pa-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pa-jade    { background: var(--c-jade-soft); color: var(--c-jade); }
+.pa-sky     { background: var(--c-sky-soft); color: var(--c-sky); }
+.pa-plum    { background: var(--c-plum-soft); color: var(--c-plum); }
+.pa-saffron { background: var(--c-saffron-soft); color: var(--c-saffron); }
+.pa-rose    { background: var(--c-rose-soft); color: var(--c-rose); }
+.pa-orange  { background: var(--c-orange-soft); color: var(--c-orange); }
+.pa-group   { background: var(--c-sunken); color: var(--c-ink-2); }
+.pa-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 30%; height: 30%; min-width: 9px; min-height: 9px; max-width: 13px; max-height: 13px;
+  border-radius: 50%; background: var(--c-ink-3); border: 2px solid var(--c-surface);
+}
+.pa-dot.on { background: #22A06B; }

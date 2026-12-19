@@ -1,0 +1,180 @@
+/* ═══ Dashboards (all roles) ═══════════════════════════════════════════════
+   One pine panel carries the headline figures (same ground as the sidebar
+   and the sign-in page); everything below it stays quiet on white. */
+.dash { display: flex; flex-direction: column; gap: 20px; }
+
+.dash-hero {
+  padding: clamp(20px, 2.6vw, 34px) clamp(20px, 2.8vw, 36px) 0;
+  background: var(--c-pine);
+  border: 1px solid color-mix(in srgb, var(--c-pine-ink) 10%, var(--c-pine));
+  border-radius: var(--r-xl);
+  color: var(--c-pine-ink);
+}
+.dash-hero-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
+.dash-hero h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -.015em;
+  color: #fff;
+}
+.dash-hero-top p { margin: 6px 0 0; font-size: .95rem; color: var(--c-pine-ink-2); }
+.dash-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.dash-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 0 18px;
+  border: 1px solid #fff; border-radius: var(--r-sm);
+  background: #fff; color: #0F3B35;
+  font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.dash-btn:hover { background: #DDF0E8; border-color: #DDF0E8; color: #0F3B35; }
+.dash-btn--quiet { background: transparent; border-color: color-mix(in srgb, var(--c-pine-ink) 32%, transparent); color: var(--c-pine-ink); }
+.dash-btn--quiet:hover { background: var(--c-pine-2); border-color: var(--c-pine-ink-2); color: #fff; }
+.dash-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.dash-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: clamp(22px, 2.8vw, 34px) 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--c-pine-ink) 16%, transparent);
+}
+.dash-figure { padding: 18px 20px 24px; min-width: 0; }
+.dash-figure:first-child { padding-left: 0; }
+.dash-figure + .dash-figure { border-left: 1px solid color-mix(in srgb, var(--c-pine-ink) 16%, transparent); }
+.dash-figure dt { font-size: .84rem; font-weight: 500; color: var(--c-pine-ink-2); }
+.dash-figure dd { margin: 4px 0 0; }
+.dash-figure strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 4vw, 3.3rem);
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+.dash-figure-hint { font-size: .84rem; color: var(--c-pine-ink); }
+.dash-skel--figure { display: block; width: 64px; height: 44px; margin: 5px 0 6px; border-radius: var(--r-xs); background: var(--c-pine-2); animation: pulse 1.6s ease-in-out infinite; }
+
+/* panels */
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; }
+.dash-grid--single { grid-template-columns: minmax(0, 1fr); }
+.dash-panel { display: flex; flex-direction: column; padding: 20px 22px 22px; }
+.dash-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.dash-link, .dash-empty a { color: var(--c-jade); font-size: .86rem; font-weight: 600; text-decoration: none; }
+.dash-empty a { font-size: inherit; }
+.dash-link:hover, .dash-empty a:hover { color: var(--c-jade-strong); text-decoration: underline; text-underline-offset: 3px; }
+.dash-empty { margin: 0; max-width: 34rem; font-size: .9rem; color: var(--c-ink-2); }
+.dash-note { margin: auto 0 0; padding-top: 18px; font-size: .82rem; color: var(--c-ink-2); }
+.dash-lines { display: flex; flex-direction: column; gap: 14px; }
+.dash-lines .sa-skel { height: 18px; }
+.dash-chart-skel { height: 212px; }
+
+/* bars: new companies per month */
+.dash-chart { display: flex; height: 212px; margin: 0; padding: 0; list-style: none; }
+.dash-chart li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: var(--r-xs); outline: none; }
+.dash-chart-plot {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-top: 22px;
+  border-bottom: 1px solid var(--c-line-strong);
+}
+.dash-chart-bar { flex: 0 1 auto; width: min(24px, 58%); border-radius: 4px 4px 0 0; background: var(--c-jade); transition: background-color .15s var(--ease); }
+.dash-chart-value { flex: none; margin-bottom: 5px; font-size: .8rem; line-height: 1.2; font-weight: 600; color: var(--c-ink); font-variant-numeric: tabular-nums; opacity: 0; }
+.dash-chart-month { padding-top: 8px; text-align: center; font-size: .78rem; color: var(--c-ink-2); }
+.dash-chart li.is-current .dash-chart-value,
+.dash-chart li:hover .dash-chart-value,
+.dash-chart li:focus-visible .dash-chart-value { opacity: 1; }
+.dash-chart li:hover .dash-chart-bar, .dash-chart li:focus-visible .dash-chart-bar { background: var(--c-jade-strong); }
+.dash-chart li:hover { background: var(--c-sunken); }
+.dash-chart li:focus-visible { box-shadow: 0 0 0 3px var(--c-jade-ring); }
+.dash-chart li.is-current .dash-chart-month { color: var(--c-ink); font-weight: 600; }
+
+/* plans */
+.dash-plans { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 18px; }
+.dash-plan-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dash-plan-name { min-width: 0; font-size: .92rem; font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.dash-plan-count { font-size: .84rem; color: var(--c-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dash-track { display: block; height: 6px; margin: 8px 0 5px; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+.dash-track > span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c-jade); }
+.dash-plan-price { font-size: .82rem; color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
+
+/* companies */
+.dash-table-wrap { overflow-x: auto; margin: -4px -22px -6px; padding: 0 22px; }
+.dash-table { width: 100%; border-collapse: collapse; font-size: .88rem; color: var(--c-ink-2); }
+.dash-table th { padding: 0 14px 9px 0; text-align: left; font-size: .8rem; font-weight: 500; color: var(--c-ink-2); white-space: nowrap; border-bottom: 1px solid var(--c-line); }
+.dash-table td { padding: 12px 14px 12px 0; vertical-align: middle; border-bottom: 1px solid var(--c-line); }
+.dash-table tr:last-child td { border-bottom: 0; }
+.dash-table th:last-child, .dash-table td:last-child { padding-right: 0; }
+.dash-table .is-num { text-align: right; padding-right: 28px; font-variant-numeric: tabular-nums; }
+.dash-company { display: block; font-weight: 600; color: var(--c-ink); }
+.dash-company-mail { font-size: .82rem; }
+.dash-nowrap { white-space: nowrap; }
+.dash-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.dash-status--on { background: var(--c-green-soft); color: var(--c-green); }
+.dash-status--trial { background: var(--c-saffron-soft); color: color-mix(in srgb, var(--c-saffron) 78%, var(--c-ink)); }
+.dash-status--off { background: var(--c-sunken); color: var(--c-ink-2); box-shadow: inset 0 0 0 1px var(--c-line); }
+
+/* activity */
+.dash-activity { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.dash-activity li { display: flex; gap: 12px; min-width: 0; }
+.dash-activity li > div { min-width: 0; }
+.dash-activity p { margin: 0; font-size: .9rem; font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.dash-activity div > span { font-size: .82rem; color: var(--c-ink-2); }
+
+@media (max-width: 1100px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dash-hero { border-radius: var(--r-lg); }
+  .dash-hero-actions { width: 100%; }
+  .dash-hero-actions .dash-btn { flex: 1; }
+  .dash-figures { grid-template-columns: 1fr 1fr; }
+  .dash-figure { padding: 14px 14px 18px; }
+  .dash-figure:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .dash-figure:nth-child(n + 3) { border-top: 1px solid color-mix(in srgb, var(--c-pine-ink) 16%, transparent); }
+  .dash-panel { padding: 18px 16px; }
+  .dash-table-wrap { margin: -4px -16px -6px; padding: 0 16px; }
+  .dash-table { min-width: 520px; }
+  .dash-chart li:nth-child(odd) .dash-chart-month { visibility: hidden; }
+}
+
+/* pieces used by the admin, manager and employee dashboards */
+.dash-figure-hint a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.dash-figure-hint a:hover { color: #fff; }
+.dash-wide { grid-column: 1 / -1; min-width: 0; }
+.dash-rows { margin: 0; padding: 0; list-style: none; }
+.dash-rows > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 12px 0; }
+.dash-rows > li:first-child { padding-top: 0; }
+.dash-rows > li:last-child { padding-bottom: 0; }
+.dash-rows > li + li { border-top: 1px solid var(--c-line); }
+.dash-row-main { min-width: 0; flex: 1 1 180px; }
+.dash-row-main strong { display: block; font-size: .92rem; font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.dash-row-main span { font-size: .83rem; color: var(--c-ink-2); }
+.dash-row-side { display: flex; align-items: center; gap: 10px; font-size: .84rem; color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
+.dash-count { font-size: 1.15rem; font-weight: 600; color: var(--c-ink); }
+
+.dash-setup { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.dash-setup a {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-sm);
+  color: var(--c-ink); font-size: .9rem; font-weight: 600; text-decoration: none;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.dash-setup a:hover { background: var(--c-hover); border-color: var(--c-jade); }
+.dash-setup a:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-jade-ring); }
+.dash-setup a > svg { flex: none; color: var(--c-ink-3); }
+.dash-setup a > span { flex: 1; }
+.dash-setup a small { font-size: .8rem; font-weight: 500; color: var(--c-ink-2); }
+.dash-setup .is-done a { border-color: var(--c-line); background: var(--c-sunken); color: var(--c-ink-2); font-weight: 500; }
+.dash-setup .is-done a > svg { color: var(--c-green); }
+
+.dash-team-bar { margin-bottom: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--c-line); }
+.dash-retry { padding: 0; border: 0; background: none; color: var(--c-jade); font: inherit; font-weight: 600; cursor: pointer; }
+.dash-retry:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* on phones the employee's punch card comes right after the greeting */
+@media (max-width: 640px) { .hx-page > .dash-hero { order: -2; } }

@@ -24,10 +24,14 @@ import {
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen,
   MessageCircle, Video, Mail, Server, Send,
+  Building2, KeyRound,
 } from "lucide-react";
 
 import NavDropdown from "react-bootstrap/NavDropdown";
 import NotificationBell from "./components/hrms/NotificationBell";
+import { groupMenus, HOME_PATH, SUPER_ADMIN_HOME } from "./components/menuLayout";
+import AdminDashboard from "./pages/dashboards/AdminDashboard";
+import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
 import Announcements from "./pages/announcements/Announcements";
 import { RealtimeProvider, useRealtime } from "./context/RealtimeContext";
 import Chat from "./pages/chat/Chat";
@@ -36,6 +40,8 @@ import MailServer from "./pages/settings/communication/MailServer";
 import EmailTemplates from "./pages/settings/communication/EmailTemplates";
 import EmailLog from "./pages/settings/communication/EmailLog";
 import CommunicationGeneral from "./pages/settings/communication/CommunicationGeneral";
+import AuditLog from "./pages/logs/AuditLog";
+import ErrorLog from "./pages/logs/ErrorLog";
 import PlatformEmailSettings from "./pages/settings/communication/PlatformEmailSettings";
 
 import Login from "./pages/auth/Login";
@@ -94,6 +100,7 @@ const ICON_MAP = {
   Clock, Award, Bell, Shield, Database, Globe,
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   Activity, Search, MessageCircle, Video, Mail, Server, Send,
+  Building2, KeyRound,
   home: Home, users: Users, calendar: Calendar,
   dollar: DollarSign, trending: TrendingUp,
   chart: BarChart2, settings: Settings, profile: User,
@@ -137,23 +144,35 @@ const PrivateRoute = ({ children }) => {
   return user ? children : <Navigate to="/" />;
 };
 
-const RoleBasedRedirect = () => {
+const useRole = () => {
   const { user } = useAuth();
-  switch (String(user?.role ?? localStorage.getItem("role") ?? "")) {
-    case "1": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "2":
-    case "3": return <Navigate to="/app/hr/dashboard" replace />;
-    case "4":
-    case "5": return <Navigate to="/app/ess/dashboard" replace />;
-    default: return <Navigate to="/app/superadmin/dashboard" replace />;
+  return String(user?.role ?? localStorage.getItem("role") ?? "");
+};
+
+const RoleBasedRedirect = () => <Navigate to={useRole() === "1" ? SUPER_ADMIN_HOME : HOME_PATH} replace />;
+
+/** /app/dashboard — each role gets its own page. Unknown roles get self service. */
+const RoleDashboard = () => {
+  switch (useRole()) {
+    case "1": return <Navigate to={SUPER_ADMIN_HOME} replace />;
+    case "2": return <AdminDashboard />;
+    case "3": return <HrDashboard />;
+    case "5": return <ManagerDashboard />;
+    default: return <EssDashboard />;
   }
 };
+
+/** Platform-wide figures: SuperAdmin only, everyone else goes to their own dashboard. */
+const PlatformDashboard = () => (useRole() === "1" ? <SuperAdminDashboard /> : <Navigate to={HOME_PATH} replace />);
 
 // ═══════════════════════════════════════════════════
 // SIDEBAR NAV ITEM
 // ═══════════════════════════════════════════════════
 const SidebarNavItem = ({ menu, isActive, collapsed, onNavigate }) => {
-  const [open, setOpen] = useState(false);
+  const childActive = (menu.children || []).some((c) => isActive(c.path));
+  const [open, setOpen] = useState(childActive);
+  // Reveal the current page when it sits inside a closed group.
+  useEffect(() => { if (childActive) setOpen(true); }, [childActive]);
   const [flyout, setFlyout] = useState(false);
   const [flyoutY, setFlyoutY] = useState(0);
   const itemRef = useRef(null);
@@ -189,6 +208,7 @@ const SidebarNavItem = ({ menu, isActive, collapsed, onNavigate }) => {
           ref={itemRef}
           className={`sidebar-item sidebar-group-toggle ${!collapsed && open ? "open" : ""}`}
           onClick={collapsed ? handleCollapsedClick : () => setOpen((o) => !o)}
+          aria-expanded={collapsed ? flyout : open}
           title={collapsed ? menu.menuName : undefined}
           style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", width: "100%" }}
         >
@@ -330,7 +350,6 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
         <div className="sidebar-rule" />
 
         <nav className="sidebar-nav">
-          {!collapsed && <span className="sidebar-section-label">Main Menu</span>}
           {loading ? (
             <div className="sidebar-skeleton">
               {[1, 2, 3, 4].map((i) => (
@@ -338,17 +357,20 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
               ))}
             </div>
           ) : (
-            menus
-              .filter((m) => m.isActive && m.menuName?.trim())
-              .map((menu) => (
-                <SidebarNavItem
-                  key={menu.menuId}
-                  menu={menu}
-                  isActive={isActive}
-                  collapsed={collapsed}
-                  onNavigate={() => setMobileOpen(false)}
-                />
-              ))
+            groupMenus(menus, user?.role).map((section) => (
+              <div className="sidebar-section" key={section.label} role="group" aria-label={section.label}>
+                {!collapsed && <span className="sidebar-section-label">{section.label}</span>}
+                {section.items.map((menu) => (
+                  <SidebarNavItem
+                    key={menu.menuId}
+                    menu={menu}
+                    isActive={isActive}
+                    collapsed={collapsed}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
+                ))}
+              </div>
+            ))
           )}
         </nav>
 
@@ -416,6 +438,7 @@ const roleName = (role) => ROLE_NAMES[String(role ?? "")] || "User";
 
 /** Find the menu entry (and its parent group) for the current path. */
 const findCrumbs = (menus, path) => {
+  if (path === HOME_PATH) return ["Dashboard"];
   for (const m of menus || []) {
     if (m.path === path) return [m.menuName];
     const child = (m.children || []).find((c) => c.path === path);
@@ -582,7 +605,8 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/app" element={<PrivateRoute><RealtimeProvider><Layout /></RealtimeProvider></PrivateRoute>}>
             <Route index element={<RoleBasedRedirect />} />
-            <Route path="superadmin/dashboard" element={<SuperAdminDashboard />} />
+            <Route path="dashboard" element={<RoleDashboard />} />
+            <Route path="superadmin/dashboard" element={<PlatformDashboard />} />
             <Route path="superadmin/plans/create" element={<CreatePlan />} />
             <Route path="superadmin/tenants/create" element={<CreateTenant />} />
             <Route path="plans" element={<PlanList />} />
@@ -631,6 +655,8 @@ export default function App() {
             <Route path="settings/email-templates" element={<EmailTemplates />} />
             <Route path="settings/email-log" element={<EmailLog />} />
             <Route path="settings/communication" element={<CommunicationGeneral />} />
+            <Route path="superadmin/audit-logs" element={<AuditLog />} />
+            <Route path="superadmin/error-logs" element={<ErrorLog />} />
             <Route path="superadmin/email-settings" element={<PlatformEmailSettings />} />
             
  

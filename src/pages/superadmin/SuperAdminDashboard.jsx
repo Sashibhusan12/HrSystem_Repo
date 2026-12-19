@@ -1,326 +1,259 @@
-import React, { useState, useEffect } from "react";
-import {
-  Building2,
-  Users,
-  DollarSign,
-  CreditCard,
-  Activity,
-  Server,
-  ShieldCheck,
-  UserPlus,
-  TrendingUp,
-  Crown,
-  Database,
-  ArrowUpRight,
-  AlertCircle,
-  RefreshCw,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Activity, AlertCircle, Building2, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import "../../styles/superadmin.css";
+import { DashHero, Figure, firstNameOf, greeting, Lines, Panel } from "../../components/dashboard/kit";
 
-// ─────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────
+const COMPANIES_PATH = "/app/superadmin/tenants/create";
+const PLANS_PATH = "/app/plans";
+const MONTHS_SHOWN = 12;
+const COMPANIES_SHOWN = 6;
 
-function formatCompact(n) {
-  const num = Number(n) || 0;
-  if (num >= 1_000) return `${(num / 1000).toFixed(1)}K`;
-  return String(num);
+// ── helpers ──────────────────────────────────────────────────────────────
+
+const num = (n) => (Number(n) || 0).toLocaleString("en-IN");
+const plural = (n, one, many) => `${num(n)} ${Number(n) === 1 ? one : many}`;
+
+// The API sends UTC date-times without a "Z"; without it the browser would
+// read them as local time and be off by the time-zone offset.
+function toDate(value) {
+  if (!value) return null;
+  const d = new Date(/Z$|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
-// FIX: the backend returns CreatedOn as a plain string with no timezone
-// designator (e.g. "2026-07-21T07:23:40.503"), but the underlying value
-// is UTC. Per the JS Date spec, a date-time string with no "Z"/offset is
-// parsed as LOCAL time — so a record created seconds ago in UTC was being
-// read as if it happened at that same clock time in IST, landing 5.5
-// hours in the "past" and showing "5 hours ago" immediately. Appending
-// "Z" when no offset is present forces correct UTC parsing.
-function toUtcDate(dateString) {
-  const hasTimezone = /Z$|[+-]\d{2}:?\d{2}$/.test(dateString);
-  return new Date(hasTimezone ? dateString : `${dateString}Z`);
-}
+const shortDate = (value) =>
+  toDate(value)?.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) ?? "—";
 
-function timeAgo(dateString) {
-  if (!dateString) return "";
-  const then = toUtcDate(dateString).getTime();
-  if (Number.isNaN(then)) return "";
-  const diffMs = Date.now() - then;
-  const mins = Math.floor(diffMs / 60000);
+function timeAgo(value) {
+  const then = toDate(value);
+  if (!then) return "";
+  const mins = Math.floor((Date.now() - then.getTime()) / 60000);
   if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+  if (mins < 60) return `${plural(mins, "minute", "minutes")} ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  if (hours < 24) return `${plural(hours, "hour", "hours")} ago`;
   const days = Math.floor(hours / 24);
   if (days === 1) return "Yesterday";
-  if (days < 30) return `${days} days ago`;
-  return toUtcDate(dateString).toLocaleDateString();
+  return days < 30 ? `${days} days ago` : shortDate(value);
 }
 
-// Icon/color assigned by keyword match against the activity's Description,
-// since the API only returns freeform text, not a type/category field.
-function activityVisual(description = "") {
-  const d = description.toLowerCase();
-  if (d.includes("tenant")) return { icon: UserPlus, bg: "sa-tone--jade", fg: "" };
-  if (d.includes("permission") || d.includes("admin")) return { icon: ShieldCheck, bg: "sa-tone--green", fg: "" };
-  if (d.includes("backup") || d.includes("server")) return { icon: Server, bg: "sa-tone--sky", fg: "" };
-  return { icon: Activity, bg: "sa-tone--neutral", fg: "" };
+/** New companies per month for the last MONTHS_SHOWN months, oldest first. */
+function signupsByMonth(tenants) {
+  const now = new Date();
+  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (MONTHS_SHOWN - 1 - i), 1);
+    return {
+      id: `${d.getFullYear()}-${d.getMonth()}`,
+      short: d.toLocaleDateString("en-IN", { month: "short" }),
+      long: d.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+      count: 0,
+    };
+  });
+  const index = new Map(months.map((m) => [m.id, m]));
+  tenants.forEach((t) => {
+    const d = toDate(t.createdOn);
+    const month = d && index.get(`${d.getFullYear()}-${d.getMonth()}`);
+    if (month) month.count += 1;
+  });
+  return months;
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Presentational pieces
-// ─────────────────────────────────────────────────────────────────────────
+/** Every plan on offer, plus any plan name still used by a company. */
+function planUsage(plans, breakdown) {
+  const key = (s) => (s || "").trim().toLowerCase();
+  const used = new Map((breakdown || []).map((b) => [key(b.planType), b]));
+  const rows = (plans || []).map((p) => {
+    const match = used.get(key(p.planName));
+    used.delete(key(p.planName));
+    return { name: p.planName, price: p.price, count: match?.count ?? 0 };
+  });
+  used.forEach((b) => rows.push({ name: b.planType || "No plan", price: null, count: b.count }));
+  return rows.sort((a, b) => b.count - a.count);
+}
 
-const StatCard = ({ title, value, icon: Icon, color, growth }) => (
-  <div className={`sa-card sa-stat ${color || ""}`}>
-    <div className="sa-stat-top">
-      <span className="sa-stat-label">{title}</span>
-      <Icon size={16} className="sa-stat-icon" aria-hidden="true" />
-    </div>
+const companyStatus = (t) =>
+  !t.isActive ? { label: "Inactive", tone: "off" } : t.isTrial ? { label: "Trial", tone: "trial" } : { label: "Active", tone: "on" };
 
-    <h2 className="sa-stat-value">{value}</h2>
+// ── pieces ───────────────────────────────────────────────────────────────
 
-    {growth != null && (
-      <span className="sa-stat-hint sa-stat-hint--up">
-        <TrendingUp size={13} />
-        {growth}
-      </span>
-    )}
-  </div>
+/** One bar per month; the count shows on the latest month and on hover or focus. */
+const SignupsChart = ({ months }) => {
+  const max = Math.max(...months.map((m) => m.count), 1);
+  return (
+    <ol className="dash-chart" aria-label="New companies per month">
+      {months.map((m, i) => (
+        <li
+          key={m.id}
+          tabIndex={0}
+          aria-label={`${m.long}: ${plural(m.count, "new company", "new companies")}`}
+          className={i === months.length - 1 ? "is-current" : ""}
+        >
+          <span className="dash-chart-plot">
+            <span className="dash-chart-value">{num(m.count)}</span>
+            <span className="dash-chart-bar" style={{ height: m.count ? `${Math.max(4, (m.count / max) * 100)}%` : 0 }} />
+          </span>
+          <span className="dash-chart-month">{m.short}</span>
+        </li>
+      ))}
+    </ol>
+  );
+};
+
+const PlanList = ({ rows, total }) => (
+  <ul className="dash-plans">
+    {rows.map((p) => (
+      <li key={p.name}>
+        <div className="dash-plan-row">
+          <span className="dash-plan-name">{p.name}</span>
+          <span className="dash-plan-count">{plural(p.count, "company", "companies")}</span>
+        </div>
+        <span className="dash-track" aria-hidden="true">
+          <span style={{ width: `${total ? (p.count / total) * 100 : 0}%` }} />
+        </span>
+        {p.price != null && <span className="dash-plan-price">${num(p.price)}</span>}
+      </li>
+    ))}
+  </ul>
 );
 
-const StatCardSkeleton = () => (
-  <div className="sa-card sa-stat">
-    <div className="sa-stat-top">
-      <div className="sa-skel h-3 w-24" />
-      <div className="sa-skel h-4 w-4" />
-    </div>
-    <div className="sa-skel mt-2 h-8 w-20" />
-    <div className="sa-skel mt-1 h-3 w-14" />
-  </div>
-);
-
-const ActivityCard = ({ activities, loading }) => (
-  <div className="sa-card p-5 sm:p-6">
-    <h2 className="sa-card-title mb-4">Latest activity</h2>
-
-    {loading && (
-      <div className="space-y-5">
-        {[1, 2, 3].map((i) => (
-          <div className="flex gap-3" key={i}>
-            <div className="sa-skel w-9 h-9 shrink-0" />
-            <div className="flex-1 space-y-2">
-              <div className="sa-skel h-4 w-40 max-w-full" />
-              <div className="sa-skel h-3 w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-
-    {!loading && (!activities || activities.length === 0) && (
-      <p className="text-sm sa-muted">No recent activity.</p>
-    )}
-
-    {!loading && activities && activities.length > 0 && (
-      <div className="sa-activity-list">
-        {activities.map((a, i) => {
-          const { icon: Icon, bg, fg } = activityVisual(a.description);
+const CompanyTable = ({ tenants }) => (
+  <div className="dash-table-wrap">
+    <table className="dash-table">
+      <thead>
+        <tr><th>Company</th><th>Plan</th><th className="is-num">User limit</th><th>Status</th><th>Joined</th></tr>
+      </thead>
+      <tbody>
+        {tenants.map((t) => {
+          const s = companyStatus(t);
           return (
-            <div className="flex gap-3 py-3 first:pt-0 last:pb-0" key={i}>
-              <div className={`sa-tone ${bg}`}>
-                <Icon size={16} className={fg} />
-              </div>
-              <div className="min-w-0">
-                <p className="m-0 text-sm font-medium sa-ink break-words">{a.title || a.description}</p>
-                <span className="text-xs sa-faint">{timeAgo(a.createdOn)}</span>
-              </div>
-            </div>
+            <tr key={t.tenantId}>
+              <td>
+                <span className="dash-company">{t.companyName}</span>
+                <span className="dash-company-mail">{t.companyEmail}</span>
+              </td>
+              <td>{t.planType || "—"}</td>
+              <td className="is-num">{t.maxUsers ? num(t.maxUsers) : "—"}</td>
+              <td><span className={`dash-status dash-status--${s.tone}`}>{s.label}</span></td>
+              <td className="dash-nowrap">{shortDate(t.createdOn)}</td>
+            </tr>
           );
         })}
-      </div>
-    )}
+      </tbody>
+    </table>
   </div>
 );
 
-// ─────────────────────────────────────────────────────────────────────────
-// Main component
-// ─────────────────────────────────────────────────────────────────────────
+const ACTIVITY_TEXT = { "new tenant created": "New company added" };
+
+const ActivityList = ({ items }) => (
+  <ul className="dash-activity">
+    {items.map((a, i) => {
+      const text = a.description || "";
+      const Icon = /tenant/i.test(text) ? Building2 : /permission|admin/i.test(text) ? ShieldCheck : Activity;
+      return (
+        <li key={`${a.title}-${a.createdOn}-${i}`}>
+          <span className="sa-tone sa-tone--jade"><Icon size={16} aria-hidden="true" /></span>
+          <div>
+            <p>{a.title || text}</p>
+            <span>{a.title && text ? `${ACTIVITY_TEXT[text.toLowerCase()] || text}, ` : ""}{timeAgo(a.createdOn).toLowerCase()}</span>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+// ── page ─────────────────────────────────────────────────────────────────
 
 export default function SuperAdminDashboard() {
-  const { getDashboard } = useAuth();
+  const { user, getDashboard, getTenants, getPlans } = useAuth();
 
   const [dashboard, setDashboard] = useState(null);
+  const [tenants, setTenants] = useState([]);
+  const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadDashboard = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    try {
-      const result = await getDashboard();
-      if (result.success) {
-        setDashboard(result.data);
-      } else {
-        setError(result.message || "Failed to load dashboard.");
-      }
-    } catch (err) {
-      setError(err?.message || "Failed to load dashboard.");
-    }
+    const [d, t, p] = await Promise.all([getDashboard(), getTenants(), getPlans()]);
+    if (d.success) setDashboard(d.data);
+    if (t.success) setTenants((t.data || []).filter((x) => !x.isDeleted));
+    if (p.success) setPlans(p.data || []);
+    const failed = [d, t, p].find((r) => !r.success);
+    if (failed) setError(failed.message || "Some dashboard data didn't load.");
     setLoading(false);
-  };
+    // The context functions are recreated on every render; loading once is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  useEffect(() => { loadDashboard(); }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const growthLabel = dashboard ? `+${dashboard.growthRate}%` : null;
+  const months = useMemo(() => signupsByMonth(tenants), [tenants]);
+  const newest = useMemo(
+    () => [...tenants].sort((a, b) => (toDate(b.createdOn) || 0) - (toDate(a.createdOn) || 0)).slice(0, COMPANIES_SHOWN),
+    [tenants]
+  );
+  const planRows = useMemo(() => planUsage(plans, dashboard?.planBreakdown), [plans, dashboard]);
 
-  const cards = dashboard ? [
-    {
-      title: "Total Tenants",
-      value: dashboard.totalTenants?.toLocaleString() ?? "0",
-      growth: growthLabel,
-      icon: Building2,
-      color: "",
-    },
-    {
-      title: "Active Users",
-      value: formatCompact(dashboard.activeUsers),
-      growth: growthLabel,
-      icon: Users,
-      color: "",
-    },
-    {
-      title: "Monthly Revenue",
-      // FIX: backend returns a hardcoded 0 for monthlyRevenue until the
-      // SubscriptionPayments table exists (no payment gateway wired up
-      // yet). Showing "₹0" would read as "revenue is actually zero"
-      // rather than "not tracked yet" — surface that distinction instead.
-      value: "Coming soon",
-      growth: null,
-      icon: DollarSign,
-      color: "",
-    },
-    {
-      title: "Subscriptions",
-      value: dashboard.totalSubscriptions?.toLocaleString() ?? "0",
-      growth: growthLabel,
-      icon: CreditCard,
-      color: "",
-    },
-  ] : [];
-
-  // FIX: dashboard.enterprisePlan/professionalPlan/basicPlan no longer
-  // exist — the backend DTO now returns planBreakdown, a list of
-  // { planType, count } covering whatever plan values actually exist
-  // (Monthly, Quarterly, Yearly, or anything added later), since the
-  // Tenants.PlanType column stores billing cadence, not a fixed tier set.
-  const topPlan = (() => {
-    if (!dashboard?.planBreakdown?.length) return null;
-    return dashboard.planBreakdown.reduce(
-      (max, p) => (p.count > max.count ? p : max),
-      dashboard.planBreakdown[0]
-    );
-  })();
+  const firstName = firstNameOf(user?.name || user?.username);
+  const total = dashboard?.totalTenants ?? 0;
+  const trials = tenants.filter((t) => t.isActive && t.isTrial).length;
+  const thisMonth = months[months.length - 1].count;
+  const lastMonth = months[months.length - 2].count;
+  const shown = (v) => (dashboard ? num(v) : "—");
 
   return (
-    <div className="sa-page space-y-6">
+    <div className="sa-page dash">
+      <DashHero
+        title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
+        subtitle="Here is how your platform is doing today."
+        actions={(
+          <>
+            <Link to={PLANS_PATH} className="dash-btn dash-btn--quiet">Manage plans</Link>
+            <Link to={COMPANIES_PATH} className="dash-btn"><Plus size={16} aria-hidden="true" /> Add company</Link>
+          </>
+        )}
+      >
+        <Figure loading={loading} label="Companies" value={shown(total)} hint={`${shown(dashboard?.activeTenants)} active`} />
+        <Figure loading={loading} label="Users" value={shown(dashboard?.totalUsers)} hint={`${shown(dashboard?.activeUsers)} active`} />
+        <Figure loading={loading} label="On trial" value={num(trials)} hint={`of ${plural(tenants.length, "company", "companies")}`} />
+        <Figure loading={loading} label="New this month" value={num(thisMonth)} hint={`${num(lastMonth)} last month`} />
+      </DashHero>
 
-      {/* HEADER */}
-      <div className="sa-head">
-        <div>
-          <h1 className="sa-title">Super admin dashboard</h1>
-          <p className="sa-sub">
-            Complete control center for your SaaS platform
-          </p>
-        </div>
-
-        <span className="sa-chip">
-          <Crown size={15} />
-          Premium Admin
-        </span>
-      </div>
-
-      {/* ERROR BANNER */}
       {error && (
         <div className="sa-banner-error" role="alert">
-          <AlertCircle size={18} />
+          <AlertCircle size={18} aria-hidden="true" />
           <span className="flex-1 min-w-0 text-sm font-medium">{error}</span>
-          <button
-            onClick={loadDashboard}
-            className="sa-btn sa-btn--danger sa-btn--sm"
-          >
-            <RefreshCw size={13} /> Retry
-          </button>
+          <button type="button" onClick={load} className="sa-btn sa-btn--danger sa-btn--sm"><RefreshCw size={13} /> Retry</button>
         </div>
       )}
 
-      {/* STAT CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {loading
-          ? [1, 2, 3, 4].map((i) => <StatCardSkeleton key={i} />)
-          : cards.map((x, i) => <StatCard key={i} {...x} />)
-        }
-      </div>
+      <div className="dash-grid">
+            <Panel title="New companies by month">
+              {loading ? <div className="sa-skel dash-chart-skel" /> : <SignupsChart months={months} />}
+            </Panel>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <Panel title="Plans in use" action={<Link to={PLANS_PATH} className="dash-link">Manage</Link>}>
+              {loading ? <Lines /> : planRows.length
+                ? <PlanList rows={planRows} total={total} />
+                : <p className="dash-empty">No plans yet. <Link to={PLANS_PATH}>Create a plan</Link> so companies can be assigned to it.</p>}
+              <p className="dash-note">Revenue isn't tracked yet. It needs a payment gateway.</p>
+            </Panel>
 
-        {/* ANALYTICS */}
-        <div className="xl:col-span-2 sa-card p-5 sm:p-6">
-          <div className="flex justify-between items-center gap-3">
-            <h2 className="sa-card-title">Revenue analytics</h2>
-            <Activity size={18} className="sa-faint" />
-          </div>
+            <Panel title="Newest companies" action={<Link to={COMPANIES_PATH} className="dash-link">View all</Link>}>
+              {loading ? <Lines rows={4} /> : newest.length
+                ? <CompanyTable tenants={newest} />
+                : <p className="dash-empty">No companies yet. <Link to={COMPANIES_PATH}>Add your first company</Link> to get started.</p>}
+            </Panel>
 
-          <div className="sa-well mt-5 h-56 sm:h-72 flex items-center justify-center p-4">
-            <div className="text-center">
-              <TrendingUp size={32} className="mx-auto sa-faint" />
-              <p className="mt-3 mb-0 text-sm sa-muted max-w-xs mx-auto">
-                {loading
-                  ? "Loading revenue data…"
-                  : "Revenue tracking coming soon — no payment gateway connected yet"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <ActivityCard activities={dashboard?.activities} loading={loading} />
-      </div>
-
-      {/* BOTTOM CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-        <div className="sa-card sa-stat">
-          <div className="sa-stat-top">
-            <span className="sa-stat-label">Database status</span>
-            <Database size={16} className="sa-stat-icon" />
-          </div>
-          <p className="sa-stat-value">99.99%</p>
-          <span className="sa-stat-hint">Healthy performance</span>
-        </div>
-
-        <div className="sa-card sa-stat">
-          <div className="sa-stat-top">
-            <span className="sa-stat-label">Top plan</span>
-            <Building2 size={16} className="sa-stat-icon" />
-          </div>
-          <p className="sa-stat-value">
-            {loading ? "…" : topPlan?.planType ?? "—"}
-          </p>
-          <span className="sa-stat-hint">
-            {loading ? "" : `${topPlan?.count ?? 0} Companies`}
-          </span>
-        </div>
-
-        <div className="sa-card sa-stat">
-          <div className="sa-stat-top">
-            <span className="sa-stat-label">Growth rate</span>
-            <ArrowUpRight size={16} className="sa-stat-icon" />
-          </div>
-          <p className="sa-stat-value">
-            {loading ? "…" : `+${dashboard?.growthRate ?? 0}%`}
-          </p>
-          <span className="sa-stat-hint">Compared last month</span>
-        </div>
-
+        <Panel title="Latest activity">
+          {loading ? <Lines /> : dashboard?.activities?.length
+            ? <ActivityList items={dashboard.activities.slice(0, COMPANIES_SHOWN)} />
+            : <p className="dash-empty">Nothing has happened yet. New companies will show up here.</p>}
+        </Panel>
       </div>
     </div>
   );

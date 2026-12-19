@@ -76,11 +76,13 @@ export const AuthProvider = ({ children }) => {
         `${API_BASE_URL}/LoginResistarion/login`,
         { email, password }
       );
-      console.log("USer login details", data);
       saveSession(data, email);
       return { success: true, role: data.role };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Invalid email or password." };
+      const fallback = err.response
+        ? "Sign in failed because of a server problem. Try again in a moment."
+        : "Can't reach the server. Check that it is running, then try again.";
+      return { success: false, message: err.response?.data?.message ?? fallback };
     }
   };
 

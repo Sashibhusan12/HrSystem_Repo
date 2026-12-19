@@ -1,0 +1,12 @@
+.lg-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; margin-bottom: 18px; }
+.lg-two { display: block; min-width: 0; }
+.lg-two strong { display: block; font-weight: 600; color: var(--c-ink); }
+.lg-two span { font-size: .82rem; color: var(--c-ink-2); overflow-wrap: anywhere; }
+.lg-when { white-space: nowrap; }
+.lg-message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 46ch; overflow-wrap: anywhere; }
+.lg-changes { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: .88rem; }
+.lg-changes th { padding: 8px 10px; text-align: left; font-weight: 600; color: var(--c-ink-2); border-bottom: 1px solid var(--c-line-strong); }
+.lg-changes td { padding: 9px 10px; vertical-align: top; border-bottom: 1px solid var(--c-line); overflow-wrap: anywhere; }
+.lg-changes td:first-child { font-weight: 600; }
+.lg-old { color: var(--c-ink-2); }
+.lg-stack { margin: 18px 0 0; padding: 14px; max-height: 340px; overflow: auto; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-sunken); color: var(--c-ink); font-size: .78rem; line-height: 1.55; white-space: pre; }

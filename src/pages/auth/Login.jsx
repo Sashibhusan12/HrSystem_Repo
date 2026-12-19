@@ -53,11 +53,7 @@ const Login = () => {
     const result = await login(email, password);
     setLoading(false);
     if (result.success) {
-      if (result.role === "1") {          // "1" = SuperAdmin
-        navigate("/app/superadmin/dashboard");
-      } else {
-        navigate("/app/superadmin/dashboard");       // other roles
-      }
+      navigate("/app"); // opens the dashboard for this role
     } else {
       setErrorMsg(result.message);
       triggerShake();
@@ -91,11 +87,7 @@ const Login = () => {
     const result = await verifyOtp(email, code);
     setLoading(false);
     if (result.success) {
-      if (result.role === "1") {          // "1" = SuperAdmin
-        navigate("/app/superadmin/dashboard");
-      } else {
-        navigate("/app/employees");
-      }
+      navigate("/app"); // opens the dashboard for this role
     } else {
       setErrorMsg(result.message);
       triggerShake();

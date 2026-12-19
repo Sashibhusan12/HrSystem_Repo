@@ -1,0 +1,54 @@
+/* Payslip sheet — always "paper" (white, dark ink) so screen matches print. */
+.ps-sheet {
+  background: #fff; color: #1f1b16; border: 1px solid #d8d2c4; border-radius: 12px;
+  max-width: 820px; margin: 0 auto; padding: 2rem 2.25rem; font-size: .875rem; line-height: 1.45;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .18);
+}
+.ps-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; border-bottom: 2px solid #1f1b16; padding-bottom: 1rem; flex-wrap: wrap; }
+.ps-company { font-family: 'Syne', sans-serif; font-size: 1.35rem; font-weight: 700; }
+.ps-address { color: #5a5246; font-size: .8rem; max-width: 380px; margin-top: .2rem; }
+.ps-title { text-align: right; }
+.ps-title-main { text-transform: uppercase; letter-spacing: .18em; font-size: .75rem; color: #8c6a1f; font-weight: 700; }
+.ps-period { font-size: 1.1rem; font-weight: 700; }
+.ps-draft { margin-top: .25rem; font-size: .7rem; font-weight: 700; color: #b42318; letter-spacing: .08em; }
+
+.ps-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid #e4ded0; }
+.ps-info-item { display: flex; justify-content: space-between; gap: .75rem; }
+.ps-info-label { color: #6b6255; }
+.ps-info-value { font-weight: 600; text-align: right; }
+
+.ps-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; padding: .9rem 0; }
+.ps-days > div { background: #f6f3ec; border-radius: 8px; padding: .55rem .75rem; display: flex; flex-direction: column; }
+.ps-days span { font-size: .72rem; color: #6b6255; text-transform: uppercase; letter-spacing: .06em; }
+.ps-days strong { font-size: 1.05rem; }
+
+.ps-table { width: 100%; border-collapse: collapse; margin-top: .25rem; }
+.ps-table th { text-align: left; background: #f1ece1; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; padding: .55rem .65rem; border: 1px solid #e0d9c9; }
+.ps-table td { padding: .45rem .65rem; border-left: 1px solid #e0d9c9; border-right: 1px solid #e0d9c9; }
+.ps-table tbody tr:last-child td { border-bottom: 1px solid #e0d9c9; }
+.ps-table tfoot td { font-weight: 700; border: 1px solid #e0d9c9; background: #faf8f3; }
+.ps-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ps-net { margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border: 2px solid #1f1b16; border-radius: 10px; padding: .85rem 1.1rem; flex-wrap: wrap; }
+.ps-net-label { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 700; color: #8c6a1f; }
+.ps-net-words { font-size: .82rem; color: #3d362c; margin-top: .15rem; }
+.ps-net-value { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.ps-foot { margin-top: 1.25rem; text-align: center; font-size: .72rem; color: #8a8173; }
+
+@media (max-width: 640px) {
+  .ps-sheet { padding: 1.1rem; }
+  .ps-info { grid-template-columns: 1fr; }
+  .ps-table { font-size: .78rem; }
+  .ps-table th, .ps-table td { padding: .4rem .4rem; }
+}
+
+@media print {
+  .ps-sheet { box-shadow: none; border: none; border-radius: 0; max-width: none; padding: 0; }
+  .ps-days > div, .ps-table th, .ps-table tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+@media print {
+  /* Only the sheet prints on the payslip page. */
+  .hx-page:has(.hx-print-area) > .hx-header { display: none !important; }
+}

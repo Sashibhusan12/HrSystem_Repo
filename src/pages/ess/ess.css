@@ -1,0 +1,50 @@
+/* Self-service page layout helpers (on top of the hx- UI kit). */
+.ess-split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 900px) { .ess-split { grid-template-columns: 1fr; } }
+
+/* Month calendar */
+.ess-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ess-cal-head { font-size: .78rem; color: var(--c-ink-3); text-align: center; padding: .2rem 0; font-weight: 600; }
+.ess-cal-cell {
+  min-height: 80px; min-width: 0;
+  display: flex; flex-direction: column; gap: .25rem;
+  padding: .45rem .5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line); border-radius: var(--r-sm);
+  font-size: .74rem;
+}
+.ess-cal-cell.blank { background: transparent; border-color: transparent; }
+.ess-cal-cell.today { border-color: var(--c-jade); box-shadow: inset 0 0 0 1px var(--c-jade); }
+.ess-cal-day { font-weight: 600; font-size: .86rem; color: var(--c-ink); display: flex; justify-content: space-between; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.ess-cal-time { color: var(--c-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ess-code { font-size: .68rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+.ess-code-P  { color: var(--c-green);   background: var(--c-green-soft); }
+.ess-code-L  { color: var(--c-saffron); background: var(--c-saffron-soft); }
+.ess-code-HD { color: var(--c-orange);  background: var(--c-orange-soft); }
+.ess-code-A  { color: var(--c-rose);    background: var(--c-rose-soft); }
+.ess-code-LV { color: var(--c-sky);     background: var(--c-sky-soft); }
+.ess-code-H  { color: var(--c-plum);    background: var(--c-plum-soft); }
+.ess-code-WO { color: var(--c-ink-3);   background: var(--c-sunken); }
+.ess-cal-cell.c-P  { background: color-mix(in srgb, var(--c-green-soft) 45%, var(--c-surface)); }
+.ess-cal-cell.c-L  { background: color-mix(in srgb, var(--c-saffron-soft) 45%, var(--c-surface)); }
+.ess-cal-cell.c-HD { background: color-mix(in srgb, var(--c-orange-soft) 45%, var(--c-surface)); }
+.ess-cal-cell.c-A  { background: color-mix(in srgb, var(--c-rose-soft) 55%, var(--c-surface)); }
+.ess-cal-cell.c-LV { background: color-mix(in srgb, var(--c-sky-soft) 45%, var(--c-surface)); }
+.ess-cal-cell.c-H  { background: color-mix(in srgb, var(--c-plum-soft) 45%, var(--c-surface)); }
+.ess-cal-cell.c-WO { background: var(--c-sunken); }
+.ess-legend { display: flex; flex-wrap: wrap; gap: .5rem .9rem; font-size: .8rem; color: var(--c-ink-2); }
+.ess-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+@media (max-width: 640px) {
+  .ess-cal { gap: 3px; }
+  .ess-cal-head { font-size: .7rem; }
+  .ess-cal-cell { min-height: 48px; padding: .3rem; border-radius: 7px; align-items: center; }
+  .ess-cal-day { justify-content: center; font-size: .8rem; }
+  .ess-cal-time { display: none; }
+  .ess-code { padding: 0 3px; font-size: .62rem; }
+}
+
+/* Phones: the punch card is the daily task — bring it above the summary tiles. */
+@media (max-width: 640px) {
+  .hx-page > .ess-split { order: -1; }
+  .hx-page > .hx-header { order: -2; }
+}
