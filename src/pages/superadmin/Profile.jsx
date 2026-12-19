@@ -3,6 +3,7 @@ import { User, Mail, Phone, MapPin, Briefcase, Calendar, Edit2, Save, Camera, X,
 import { useAuth } from "../../context/AuthContext";
 import axios from "axios";
 import { toast } from "react-toastify";
+import "../../styles/superadmin.css";
 import "react-toastify/dist/ReactToastify.css";
 
 export default function Profile() {
@@ -114,47 +115,48 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="sa-spinner w-10 h-10 border-4" />
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="sa-page">
       {/* Header */}
-      <div className="flex justify-between items-start mb-8">
+      <div className="sa-head mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Profile</h1>
-          <p className="text-slate-600">Manage your account information</p>
+          <h1 className="sa-title">Profile</h1>
+          <p className="sa-sub">Manage your account information</p>
         </div>
         <button
           onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition"
+          className="sa-btn sa-btn--primary"
         >
-          {isEditing ? <Save size={20} /> : <Edit2 size={20} />}
+          {isEditing ? <Save size={16} /> : <Edit2 size={16} />}
           {isEditing ? "Save Changes" : "Edit Profile"}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
 
         {/* ── Profile Card ── */}
-        <div className="lg:col-span-1">
-          <div className="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl shadow-lg p-8 text-white text-center">
+        <div className="lg:col-span-1 min-w-0">
+          <div className="sa-card p-6 sm:p-8 text-center">
 
             {/* Avatar */}
-            <div className="relative w-32 h-32 mx-auto mb-4">
-              <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center overflow-hidden border-4 border-white/30">
+            <div className="relative w-28 h-28 mx-auto mb-4">
+              <div className="sa-avatar w-28 h-28 rounded-full flex items-center justify-center overflow-hidden">
                 {currentImage ? (
                   <img src={currentImage} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-5xl font-bold text-indigo-600">{getInitials()}</span>
+                  <span className="text-5xl">{getInitials()}</span>
                 )}
               </div>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 w-9 h-9 bg-white text-indigo-600 rounded-full flex items-center justify-center shadow-lg hover:bg-indigo-50 transition"
+                className="sa-avatar-btn absolute bottom-0 right-0 w-9 h-9 rounded-full flex items-center justify-center"
                 title="Change profile picture"
+                aria-label="Change profile picture"
               >
                 <Camera size={16} />
               </button>
@@ -163,27 +165,27 @@ export default function Profile() {
 
             {/* Upload Actions */}
             {selectedFile && (
-              <div className="mb-4 bg-white/20 rounded-xl p-3">
-                <p className="text-xs text-white/80 mb-2 truncate">{selectedFile.name}</p>
-                <div className="flex gap-2 justify-center">
+              <div className="sa-upload-box mb-4 p-3">
+                <p className="text-xs sa-muted mb-2 truncate">{selectedFile.name}</p>
+                <div className="flex flex-wrap gap-2 justify-center">
                   <button onClick={handleUpload} disabled={uploading}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-white text-indigo-600 rounded-lg text-xs font-semibold hover:bg-indigo-50 transition disabled:opacity-50">
+                    className="sa-btn sa-btn--primary sa-btn--sm">
                     <Upload size={13} />
                     {uploading ? "Uploading..." : "Upload"}
                   </button>
                   <button onClick={handleCancelUpload}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-white/20 text-white rounded-lg text-xs font-semibold hover:bg-white/30 transition">
+                    className="sa-btn sa-btn--secondary sa-btn--sm">
                     <X size={13} /> Cancel
                   </button>
                 </div>
               </div>
             )}
 
-            <h2 className="text-2xl font-bold mb-1">{getFullName()}</h2>
-            <p className="text-indigo-200 mb-4">{profile.position}</p>
-            <div className="bg-white/20 backdrop-blur-sm rounded-lg p-4">
+            <h2 className="sa-name mb-1">{getFullName()}</h2>
+            <p className="sa-muted text-sm mb-4">{profile.position}</p>
+            <div className="sa-meta-row px-4 py-3">
               <div className="flex items-center justify-center gap-2 text-sm">
-                <Calendar size={16} />
+                <Calendar size={15} />
                 <span>Joined {profile.joinDate || "—"}</span>
               </div>
             </div>
@@ -191,104 +193,104 @@ export default function Profile() {
         </div>
 
         {/* ── Profile Details ── */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 className="text-xl font-bold text-slate-900 mb-6">Personal Information</h3>
+        <div className="lg:col-span-2 min-w-0">
+          <div className="sa-card p-5 sm:p-6">
+            <h3 className="sa-card-title mb-5">Personal information</h3>
 
             {/* Row 1: First Name + Last Name */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <User size={14} className="text-indigo-500" /> First Name
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <User size={14} /> First name
                 </label>
                 {isEditing ? (
                   <input type="text" value={profile.firstName}
                     onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="sa-input" />
                 ) : (
-                  <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.firstName || "—"}</p>
+                  <p className="sa-readonly">{profile.firstName || "—"}</p>
                 )}
               </div>
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <User size={14} className="text-indigo-500" /> Last Name
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <User size={14} /> Last name
                 </label>
                 {isEditing ? (
                   <input type="text" value={profile.lastName}
                     onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="sa-input" />
                 ) : (
-                  <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.lastName || "—"}</p>
+                  <p className="sa-readonly">{profile.lastName || "—"}</p>
                 )}
               </div>
             </div>
 
             {/* Row 2: Email + Phone */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <Mail size={14} className="text-purple-500" /> Email Address
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <Mail size={14} /> Email address
                 </label>
-                <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg truncate">{profile.email || "—"}</p>
+                <p className="sa-readonly truncate">{profile.email || "—"}</p>
               </div>
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <Phone size={14} className="text-green-500" /> Phone Number
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <Phone size={14} /> Phone number
                 </label>
                 {isEditing ? (
                   <input type="tel" value={profile.phone}
                     onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="sa-input" />
                 ) : (
-                  <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.phone || "—"}</p>
+                  <p className="sa-readonly sa-num">{profile.phone || "—"}</p>
                 )}
               </div>
             </div>
 
             {/* Row 3: Position + Designation */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <Briefcase size={14} className="text-blue-500" /> Position
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <Briefcase size={14} /> Position
                 </label>
-                <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.position || "—"}</p>
+                <p className="sa-readonly">{profile.position || "—"}</p>
               </div>
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <Briefcase size={14} className="text-pink-500" /> Designation
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <Briefcase size={14} /> Designation
                 </label>
-                <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.department || "—"}</p>
+                <p className="sa-readonly">{profile.department || "—"}</p>
               </div>
             </div>
 
             {/* Row 4: Location + Join Date */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <MapPin size={14} className="text-orange-500" /> Location
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <MapPin size={14} /> Location
                 </label>
-                <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.location || "—"}</p>
+                <p className="sa-readonly">{profile.location || "—"}</p>
               </div>
-              <div>
-                <label className="text-sm font-medium text-slate-500 flex items-center gap-2 mb-1">
-                  <Calendar size={14} className="text-teal-500" /> Join Date
+              <div className="min-w-0">
+                <label className="sa-label">
+                  <Calendar size={14} /> Join date
                 </label>
-                <p className="text-slate-900 font-medium px-4 py-2 bg-slate-50 rounded-lg">{profile.joinDate || "—"}</p>
+                <p className="sa-readonly sa-num">{profile.joinDate || "—"}</p>
               </div>
             </div>
 
           </div>
 
           {/* Bio */}
-          {/* <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mt-6">
-            <h3 className="text-xl font-bold text-slate-900 mb-4">Bio</h3>
+          {/* <div className="sa-card p-5 sm:p-6 mt-6">
+            <h3 className="sa-card-title mb-4">Bio</h3>
             {isEditing ? (
               <textarea value={profile.bio}
                 onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
                 rows="4"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                className="sa-input" />
             ) : (
-              <p className="text-slate-600">{profile.bio || "—"}</p>
+              <p className="sa-muted">{profile.bio || "—"}</p>
             )}
           </div> */}
         </div>

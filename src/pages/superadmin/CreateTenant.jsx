@@ -43,6 +43,13 @@ const INITIAL_FORM = {
 
 
 function Toast({ type, message, onClose }) {
+    // auto-dismiss after 4s
+    useEffect(() => {
+        if (!message) return undefined;
+        const t = setTimeout(() => onClose && onClose(), 4000);
+        return () => clearTimeout(t);
+    }, [message]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
 
   if (!message) return null;
@@ -504,7 +511,7 @@ export default function TenantManagement() {
 
 
 
-    <div className="">
+    <div className="tenant-root">
 
 
 
@@ -605,7 +612,7 @@ export default function TenantManagement() {
           <div className="tenant-card">
 
 
-            <table>
+            <div className="tenant-table-wrap"><table>
 
 
               <thead>
@@ -772,7 +779,7 @@ export default function TenantManagement() {
               </tbody>
 
 
-            </table>
+            </table></div>
 
 
           </div>
@@ -1090,7 +1097,7 @@ export default function TenantManagement() {
 
               {
                 form.IsTrial && form.CustomDomain === false &&
-                <small style={{ color: "green" }}>
+                <small style={{ color: "var(--c-green)" }}>
                   Trial selected
                 </small>
               }
@@ -1098,7 +1105,7 @@ export default function TenantManagement() {
 
               {
                 form.CustomDomain && form.IsTrial === false &&
-                <small style={{ color: "blue" }}>
+                <small style={{ color: "var(--c-sky)" }}>
                   Custom Domain selected
                 </small>
               }

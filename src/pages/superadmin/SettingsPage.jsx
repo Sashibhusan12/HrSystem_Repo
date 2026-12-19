@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Eye, EyeOff, Check, Key } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
+import "../../styles/superadmin.css";
 
 export default function SettingsPage() {
   const { user, changePassword } = useAuth();
@@ -28,8 +29,8 @@ export default function SettingsPage() {
   };
 
   const strengthLabel = ["", "Weak", "Fair", "Good", "Strong"];
-  const strengthColor = ["", "bg-red-400", "bg-yellow-400", "bg-blue-400", "bg-emerald-400"];
-  const strengthText  = ["", "text-red-500", "text-yellow-500", "text-blue-500", "text-emerald-500"];
+  const strengthColor = ["", "sa-meter-1", "sa-meter-2", "sa-meter-3", "sa-meter-4"];
+  const strengthText  = ["", "sa-meter-text-1", "sa-meter-text-2", "sa-meter-text-3", "sa-meter-text-4"];
 
   const handleSave = async () => {
     if (!passwords.current || !passwords.newPass || !passwords.confirm) return;
@@ -58,31 +59,33 @@ export default function SettingsPage() {
   const s = strength();
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">Settings</h1>
-        <p className="text-slate-600">Manage your account preferences and security</p>
+    <div className="sa-page">
+      <div className="sa-head mb-6">
+        <div>
+          <h1 className="sa-title">Settings</h1>
+          <p className="sa-sub">Manage your account preferences and security</p>
+        </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden max-w-lg">
+      <div className="sa-card overflow-hidden w-full max-w-lg">
 
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-9 h-9 bg-violet-50 rounded-xl flex items-center justify-center">
-            <Key size={18} className="text-violet-600" />
+        <div className="sa-card-divider px-5 sm:px-6 py-4 flex items-center gap-3">
+          <div className="sa-tone sa-tone--jade">
+            <Key size={17} />
           </div>
-          <div>
-            <h3 className="font-bold text-slate-900">Change Password</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Use a strong, unique password</p>
+          <div className="min-w-0">
+            <h3 className="sa-card-title">Change password</h3>
+            <p className="sa-card-sub">Use a strong, unique password</p>
           </div>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-5 sm:px-6 py-5 space-y-4">
 
           {/* Current Password */}
           <div>
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">
-              Current Password
+            <label className="sa-label">
+              Current password
             </label>
             <div className="relative">
               <input
@@ -90,10 +93,11 @@ export default function SettingsPage() {
                 value={passwords.current}
                 onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
                 placeholder="Enter current password"
-                className="w-full px-4 py-2.5 pr-10 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent bg-slate-50"
+                className="sa-input sa-input--has-icon"
               />
               <button onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                aria-label={showCurrent ? "Hide password" : "Show password"}
+                className="sa-icon-btn absolute right-2 top-1/2 -translate-y-1/2">
                 {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
@@ -101,8 +105,8 @@ export default function SettingsPage() {
 
           {/* New Password */}
           <div>
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">
-              New Password
+            <label className="sa-label">
+              New password
             </label>
             <div className="relative">
               <input
@@ -110,10 +114,11 @@ export default function SettingsPage() {
                 value={passwords.newPass}
                 onChange={(e) => setPasswords({ ...passwords, newPass: e.target.value })}
                 placeholder="Enter new password"
-                className="w-full px-4 py-2.5 pr-10 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent bg-slate-50"
+                className="sa-input sa-input--has-icon"
               />
               <button onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                aria-label={showNew ? "Hide password" : "Show password"}
+                className="sa-icon-btn absolute right-2 top-1/2 -translate-y-1/2">
                 {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
@@ -123,18 +128,18 @@ export default function SettingsPage() {
               <div className="mt-2">
                 <div className="flex gap-1 mb-1">
                   {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-300 ${i <= s ? strengthColor[s] : "bg-slate-200"}`} />
+                    <div key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= s ? strengthColor[s] : "sa-meter-off"}`} />
                   ))}
                 </div>
-                <p className={`text-xs font-semibold ${strengthText[s]}`}>{strengthLabel[s]}</p>
+                <p className={`m-0 text-xs font-semibold ${strengthText[s]}`}>{strengthLabel[s]}</p>
               </div>
             )}
           </div>
 
           {/* Confirm Password */}
           <div>
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">
-              Confirm New Password
+            <label className="sa-label">
+              Confirm new password
             </label>
             <div className="relative">
               <input
@@ -142,19 +147,20 @@ export default function SettingsPage() {
                 value={passwords.confirm}
                 onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
                 placeholder="Confirm new password"
-                className={`w-full px-4 py-2.5 pr-10 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent bg-slate-50 ${
+                className={`sa-input sa-input--has-icon ${
                   passwords.confirm && passwords.newPass !== passwords.confirm
-                    ? "border-red-300 focus:ring-red-300"
-                    : "border-slate-200"
+                    ? "sa-input--error"
+                    : ""
                 }`}
               />
               <button onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                aria-label={showConfirm ? "Hide password" : "Show password"}
+                className="sa-icon-btn absolute right-2 top-1/2 -translate-y-1/2">
                 {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
             {passwords.confirm && passwords.newPass !== passwords.confirm && (
-              <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+              <p className="sa-error-text">Passwords do not match</p>
             )}
           </div>
 
@@ -167,16 +173,16 @@ export default function SettingsPage() {
               !passwords.newPass ||
               passwords.newPass !== passwords.confirm
             }
-            className={`w-full py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
+            className={`sa-btn w-full ${
               saved
-                ? "bg-emerald-500 text-white"
-                : "bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
+                ? "sa-btn--success"
+                : "sa-btn--primary"
             }`}
           >
             {saved ? (
               <><Check size={16} /> Password Updated</>
             ) : saving ? (
-              <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Updating...</>
+              <><div className="sa-spinner sa-spinner--on-accent w-4 h-4 border-2" /> Updating...</>
             ) : (
               "Update Password"
             )}

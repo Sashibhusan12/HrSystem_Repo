@@ -26,6 +26,7 @@ const ROLE_NAME_PATTERN = /^[A-Za-z0-9&\-\s]+$/;
 // Toast
 // ─────────────────────────────────────────────────────────────────────────────
 function Toast({ type, message, onClose }) {
+
     if (!message) return null;
     return (
         <div className={`cp-toast cp-toast--${type}`}>
@@ -333,7 +334,7 @@ export default function Roles() {
                                 {isEditing ? "Edit Role" : "Role Configuration"}
                             </h2>
                             <p className="cp-form-desc">
-                                Fields marked <span style={{ color: "var(--gold)" }}>*</span> are required.
+                                Fields marked <span style={{ color: "var(--c-rose)" }}>*</span> are required.
                             </p>
                         </div>
                         {isEditing && (
@@ -377,7 +378,7 @@ export default function Roles() {
                                 <span
                                     id="cp-roleName-hint"
                                     className="cp-input-hint"
-                                    style={hasRoleNameError ? { color: "#ef4444" } : undefined}
+                                    style={hasRoleNameError ? { color: "var(--c-rose)" } : undefined}
                                 >
                                     {hasRoleNameError
                                         ? fieldErrors.roleName
@@ -407,7 +408,7 @@ export default function Roles() {
                                     <span
                                         id="cp-isActive-hint"
                                         className="cp-input-hint"
-                                        style={hasIsActiveError ? { color: "#ef4444" } : undefined}
+                                        style={hasIsActiveError ? { color: "var(--c-rose)" } : undefined}
                                     >
                                         {hasIsActiveError ? fieldErrors.isActive : "Inactive roles can't be assigned"}
                                     </span>
@@ -448,7 +449,7 @@ export default function Roles() {
                             {form.roleName || "Role Name"}
                         </div>
                         <div className="cp-preview-price-row">
-                            <ShieldCheck size={16} style={{ color: form.isActive === "true" ? "#22c55e" : "#9a9080" }} />
+                            <ShieldCheck size={16} style={{ color: form.isActive === "true" ? "var(--c-green)" : "var(--c-ink-3)" }} />
                             <span className="cp-preview-amount" style={{ fontSize: "1rem" }}>
                                 {form.isActive === "true" ? "Active" : "Inactive"}
                             </span>
@@ -541,8 +542,8 @@ export default function Roles() {
                     {/* Error */}
                     {!listLoading && listError && (
                         <div className="cp-table-center">
-                            <AlertCircle size={26} color="#ef4444" />
-                            <p style={{ color: "#ef4444" }}>{listError}</p>
+                            <AlertCircle size={26} color="var(--c-rose)" />
+                            <p style={{ color: "var(--c-rose)" }}>{listError}</p>
                             <button className="cp-retry-btn cp-mt" onClick={loadRoles}>
                                 <RefreshCw size={12} /> Retry
                             </button>
@@ -552,8 +553,8 @@ export default function Roles() {
                     {/* Empty */}
                     {!listLoading && !listError && roles.length === 0 && (
                         <div className="cp-table-center">
-                            <LayoutGrid size={30} style={{ color: "#d4c9b0" }} />
-                            <p style={{ color: "#9a9080" }}>No roles yet. Create your first role above.</p>
+                            <LayoutGrid size={30} style={{ color: "var(--c-ink-3)" }} />
+                            <p style={{ color: "var(--c-ink-2)" }}>No roles yet. Create your first role above.</p>
                         </div>
                     )}
 

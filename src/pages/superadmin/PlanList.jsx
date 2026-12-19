@@ -22,6 +22,7 @@ const INITIAL_FORM = { planName: "", price: "", employees: "" };
 // Toast
 // ─────────────────────────────────────────────────────────────────────────────
 function Toast({ type, message, onClose }) {
+
     if (!message) return null;
     return (
         <div className={`cp-toast cp-toast--${type}`}>
@@ -245,7 +246,7 @@ export default function CreatePlan() {
                                 {isEditing ? "Edit Plan" : "Plan Configuration"}
                             </h2>
                             <p className="cp-form-desc">
-                                Fields marked <span style={{ color: "var(--gold)" }}>*</span> are required.
+                                Fields marked <span style={{ color: "var(--c-rose)" }}>*</span> are required.
                             </p>
                         </div>
                         {isEditing && (
@@ -450,8 +451,8 @@ export default function CreatePlan() {
                     {/* Error */}
                     {!listLoading && listError && (
                         <div className="cp-table-center">
-                            <AlertCircle size={26} color="#ef4444" />
-                            <p style={{ color: "#ef4444" }}>{listError}</p>
+                            <AlertCircle size={26} color="var(--c-rose)" />
+                            <p style={{ color: "var(--c-rose)" }}>{listError}</p>
                             <button className="cp-retry-btn cp-mt" onClick={loadPlans}>
                                 <RefreshCw size={12} /> Retry
                             </button>
@@ -461,8 +462,8 @@ export default function CreatePlan() {
                     {/* Empty */}
                     {!listLoading && !listError && plans.length === 0 && (
                         <div className="cp-table-center">
-                            <LayoutGrid size={30} style={{ color: "#d4c9b0" }} />
-                            <p style={{ color: "#9a9080" }}>No plans yet. Create your first plan above.</p>
+                            <LayoutGrid size={30} style={{ color: "var(--c-ink-3)" }} />
+                            <p style={{ color: "var(--c-ink-2)" }}>No plans yet. Create your first plan above.</p>
                         </div>
                     )}
 

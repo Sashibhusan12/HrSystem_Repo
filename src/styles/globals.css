@@ -1,16 +1,12 @@
-/* GLOBAL RESET */
-body {
-  font-family: 'Inter', sans-serif;
-  background: #f1f5f9;
-}
+/* Fonts, colours and the page background come from src/styles/theme.css. */
 
 .app-container {
   min-height: 100vh;
 }
 
 .page-card {
-  background: #fff;
-  border-radius: 18px;
-  padding: 32px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  padding: clamp(18px, 3vw, 32px);
 }

@@ -164,242 +164,281 @@ const Login = () => {
     setErrorMsg("");
   };
 
+  const errorIcon = (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+  );
+
   return (
-    <>
+    <div className="au-root">
+      <AuthBrand
+        title={<>Every person, every working day, <em>on the register.</em></>}
+        body="Attendance, leave and payroll records for your whole organisation, kept in one place and up to date."
+        bandLine="Attendance, leave and payroll in one place."
+      />
 
+      <main className="au-main">
+        <div className={`au-card ${shake ? "au-shake" : ""}`}>
 
-      <div className="hr-root">
+          {/* ════════ VIEW: LOGIN ════════ */}
+          {view === "login" && (
+            <div>
+              <h2 className="au-title">Sign in</h2>
+              <p className="au-sub">Use your work email to open HR Elite.</p>
 
-        {/* ── Left branding panel ── */}
-        <div className="hr-left">
-          <div className="hr-logo">
-            <div className="hr-logo-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="#1a1a2e" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="9" cy="7" r="4" stroke="#1a1a2e" strokeWidth="2" />
-                <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="#1a1a2e" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="hr-logo-text">PeopleCore <sub>HR Suite</sub></span>
-          </div>
-          <div className="hr-hero">
-            <div className="hr-hero-tag">Enterprise HR Platform</div>
-            <h1>Manage your<br />people, smarter.</h1>
-            <p>Streamline hiring, onboarding, payroll, and performance — all from one unified dashboard built for modern HR teams.</p>
-          </div>
-          <div />
-        </div>
+              <div className="au-switch" role="group" aria-label="Sign-in method">
+                <button type="button" className={`au-switch-btn ${mode === "password" ? "is-active" : ""}`}
+                  aria-pressed={mode === "password"} onClick={() => switchMode("password")}>
+                  Password
+                </button>
+                <button type="button" className={`au-switch-btn ${mode === "otp" ? "is-active" : ""}`}
+                  aria-pressed={mode === "otp"} onClick={() => switchMode("otp")}>
+                  Email code
+                </button>
+              </div>
 
-        {/* ── Right form panel ── */}
-        <div className="hr-right">
-          <div className={`form-wrap ${shake ? "shake" : ""}`}>
+              {errorMsg && (
+                <div className="au-error" role="alert">{errorIcon}<span>{errorMsg}</span></div>
+              )}
 
-            {/* ════════ VIEW: LOGIN ════════ */}
-            {view === "login" && (
-              <div className="view-panel">
-                <div className="form-top-label">HR Portal</div>
-                <h2 className="form-heading">Welcome back</h2>
-                <p className="form-sub">Sign in to access your dashboard</p>
-
-                <div className="mode-toggle">
-                  <button className={`mode-btn ${mode === "password" ? "active" : ""}`} onClick={() => switchMode("password")} type="button">
-                    🔐 Password
-                  </button>
-                  <button className={`mode-btn ${mode === "otp" ? "active" : ""}`} onClick={() => switchMode("otp")} type="button">
-                    📱 OTP Login
-                  </button>
-                </div>
-
-                {errorMsg && (
-                  <div className="error-banner">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                    {errorMsg}
+              {/* ── Password ── */}
+              {mode === "password" && (
+                <form onSubmit={handlePasswordLogin}>
+                  <div className={`au-field ${focused === "email" ? "is-focused" : ""}`}>
+                    <label className="au-label" htmlFor="login-email">Work email</label>
+                    <input id="login-email" type="email" className="au-input" placeholder="name@company.com"
+                      autoComplete="username"
+                      value={email} onChange={(e) => setEmail(e.target.value)}
+                      onFocus={() => setFocused("email")} onBlur={() => setFocused(null)} required />
                   </div>
-                )}
-
-                {/* ── Password ── */}
-                {mode === "password" && (
-                  <form onSubmit={handlePasswordLogin}>
-                    <div className={`field-block ${focused === "email" ? "is-focused" : ""}`}>
-                      <label className="field-label">Work Email</label>
-                      <input type="email" className="field-input" placeholder="yourname@company.com"
-                        value={email} onChange={(e) => setEmail(e.target.value)}
-                        onFocus={() => setFocused("email")} onBlur={() => setFocused(null)} required />
-                    </div>
-                    <div className={`field-block ${focused === "password" ? "is-focused" : ""}`}>
-                      <label className="field-label">Password</label>
-                      <div className="field-input-wrap">
-                        <input type={showPass ? "text" : "password"} className="field-input pr"
-                          placeholder="••••••••••" value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          onFocus={() => setFocused("password")} onBlur={() => setFocused(null)} required />
-                        <button type="button" className="eye-btn" onClick={() => setShowPass(v => !v)} tabIndex={-1}>
-                          {showPass
-                            ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
-                            : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-                          }
-                        </button>
-                      </div>
-                    </div>
-                    <div className="forgot-row">
-                      <button type="button" className="forgot-link" onClick={() => goToView("forgot")}>
-                        Forgot password?
+                  <div className={`au-field ${focused === "password" ? "is-focused" : ""}`}>
+                    <label className="au-label" htmlFor="login-password">Password</label>
+                    <div className="au-input-wrap">
+                      <input id="login-password" type={showPass ? "text" : "password"} className="au-input has-toggle"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        onFocus={() => setFocused("password")} onBlur={() => setFocused(null)} required />
+                      <button type="button" className="au-eye" onClick={() => setShowPass(v => !v)}
+                        aria-label={showPass ? "Hide password" : "Show password"} aria-pressed={showPass}>
+                        <EyeIcon open={showPass} />
                       </button>
                     </div>
-                    <button type="submit" className="submit-btn" disabled={loading}>
-                      <div className="btn-inner">
-                        {loading ? <><div className="spinner" /> Signing in…</> : "Sign In to HR Portal"}
-                      </div>
+                  </div>
+                  <div className="au-row-end">
+                    <button type="button" className="au-link" onClick={() => goToView("forgot")}>
+                      Forgot password?
                     </button>
-                  </form>
-                )}
-
-                {/* ── OTP ── */}
-                {mode === "otp" && (
-                  <form onSubmit={otpSent ? handleOtpLogin : handleSendOtp}>
-                    <div className={`field-block ${focused === "otp-email" ? "is-focused" : ""}`}>
-                      <label className="field-label">Work Email</label>
-                      <div className="field-row">
-                        <input type="email" className="field-input" placeholder="yourname@company.com"
-                          value={email} onChange={(e) => setEmail(e.target.value)}
-                          onFocus={() => setFocused("otp-email")} onBlur={() => setFocused(null)}
-                          required disabled={otpSent} />
-                        {!otpSent
-                          ? <button type="submit" className="send-otp-btn" disabled={otpLoading || !email}>{otpLoading ? "Sending…" : "Send OTP"}</button>
-                          : <button type="button" className="send-otp-btn" onClick={() => { setOtpSent(false); setOtp(["", "", "", "", "", ""]); setErrorMsg(""); }}>Change</button>
-                        }
-                      </div>
-                    </div>
-                    {otpSent && (
-                      <div className="otp-section">
-                        <p className="otp-hint">
-                          Enter the 6-digit code sent to <strong>{email}</strong>.{" "}
-                          <span className="otp-validity">⏱ Valid for 5 minutes.</span>
-                        </p>
-                        <div className="otp-boxes" onPaste={handleOtpPaste}>
-                          {otp.map((d, i) => (
-                            <input key={i} ref={el => (otpRefs.current[i] = el)}
-                              type="text" inputMode="numeric" maxLength={1}
-                              className={`otp-box ${d ? "filled" : ""}`} value={d}
-                              onChange={(e) => handleOtpChange(e.target.value, i)}
-                              onKeyDown={(e) => handleOtpKeyDown(e, i)} />
-                          ))}
-                        </div>
-                        <div className="otp-resend">
-                          {countdown > 0
-                            ? <>Resend code in <strong>{countdown}s</strong></>
-                            : <>Didn't receive it? <button type="button" onClick={handleResendOtp}>Resend OTP</button></>
-                          }
-                        </div>
-                        <button type="submit" className="submit-btn" style={{ marginTop: 20 }}
-                          disabled={loading || otp.join("").length < 6}>
-                          <div className="btn-inner">
-                            {loading ? <><div className="spinner" /> Verifying…</> : "Verify & Sign In"}
-                          </div>
-                        </button>
-                      </div>
-                    )}
-                  </form>
-                )}
-              </div>
-            )}
-
-            {/* ════════ VIEW: FORGOT PASSWORD ════════ */}
-            {view === "forgot" && (
-              <div className="view-panel">
-                <button className="back-btn" onClick={() => goToView("login")} type="button">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                  Back to login
-                </button>
-
-                <div className="form-top-label">Account Recovery</div>
-                <h2 className="form-heading">Reset your<br />password</h2>
-                <p className="form-sub">Enter your work email and we'll send you a secure magic link to reset it instantly.</p>
-
-                <div className="magic-hint">
-                  <span className="magic-hint-icon">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b08d30" strokeWidth="2" strokeLinecap="round">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" />
-                    </svg>
-                  </span>
-                  <p>We'll email you a <strong>one-time reset link</strong>. It expires in <strong>15 minutes</strong> and works only once.</p>
-                </div>
-
-                {errorMsg && (
-                  <div className="error-banner">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                    {errorMsg}
                   </div>
-                )}
-
-                <form onSubmit={handleSendResetLink}>
-                  <div className={`field-block ${focused === "reset-email" ? "is-focused" : ""}`}>
-                    <label className="field-label">Work Email</label>
-                    <input type="email" className="field-input" placeholder="yourname@company.com"
-                      value={resetEmail} onChange={(e) => setResetEmail(e.target.value)}
-                      onFocus={() => setFocused("reset-email")} onBlur={() => setFocused(null)}
-                      required autoFocus />
-                  </div>
-                  <button type="submit" className="submit-btn" disabled={resetLoading || !resetEmail}>
-                    <div className="btn-inner">
-                      {resetLoading
-                        ? <><div className="spinner" /> Sending link…</>
-                        : <>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-                          Send Reset Link
-                        </>
-                      }
-                    </div>
+                  <button type="submit" className="au-btn" disabled={loading}>
+                    {loading ? <><span className="au-spinner" aria-hidden="true" /> Signing in…</> : "Sign in"}
                   </button>
                 </form>
-              </div>
-            )}
+              )}
 
-            {/* ════════ VIEW: LINK SENT ════════ */}
-            {view === "forgot-sent" && (
-              <div className="view-panel">
-                <div className="sent-card">
-                  <div className="sent-icon-wrap">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                      <polyline points="22,6 12,13 2,6" />
-                    </svg>
+              {/* ── OTP ── */}
+              {mode === "otp" && (
+                <form onSubmit={otpSent ? handleOtpLogin : handleSendOtp}>
+                  <div className={`au-field ${focused === "otp-email" ? "is-focused" : ""}`}>
+                    <label className="au-label" htmlFor="otp-email">Work email</label>
+                    <div className="au-row">
+                      <input id="otp-email" type="email" className="au-input" placeholder="name@company.com"
+                        autoComplete="username"
+                        value={email} onChange={(e) => setEmail(e.target.value)}
+                        onFocus={() => setFocused("otp-email")} onBlur={() => setFocused(null)}
+                        required disabled={otpSent} />
+                      {!otpSent
+                        ? <button type="submit" className="au-btn-side" disabled={otpLoading || !email}>{otpLoading ? "Sending…" : "Send code"}</button>
+                        : <button type="button" className="au-btn-side" onClick={() => { setOtpSent(false); setOtp(["", "", "", "", "", ""]); setErrorMsg(""); }}>Change</button>
+                      }
+                    </div>
                   </div>
-                  <h3>Check your inbox</h3>
-                  <p>
-                    We sent a password reset link to<br />
-                    <strong>{resetEmail}</strong>
-                    <br /><br />
-                    Click the link in the email to set a new password. It expires in <strong>15 minutes</strong>.
-                  </p>
-                </div>
+                  {!otpSent && (
+                    <p className="au-small">We'll email you a 6-digit code. It works for 5 minutes.</p>
+                  )}
+                  {otpSent && (
+                    <div className="au-otp">
+                      <p className="au-otp-hint" id="otp-hint">
+                        Enter the 6-digit code sent to <strong>{email}</strong>. It works for 5 minutes.
+                      </p>
+                      <div className="au-otp-boxes" onPaste={handleOtpPaste} role="group" aria-describedby="otp-hint">
+                        {otp.map((d, i) => (
+                          <input key={i} ref={el => (otpRefs.current[i] = el)}
+                            type="text" inputMode="numeric" maxLength={1}
+                            autoComplete={i === 0 ? "one-time-code" : "off"}
+                            aria-label={`Digit ${i + 1} of 6`}
+                            className={`au-otp-box ${d ? "filled" : ""}`} value={d}
+                            onChange={(e) => handleOtpChange(e.target.value, i)}
+                            onKeyDown={(e) => handleOtpKeyDown(e, i)} />
+                        ))}
+                      </div>
+                      <div className="au-otp-resend" aria-live="polite">
+                        {countdown > 0
+                          ? <>You can resend the code in <strong>{countdown}s</strong></>
+                          : <>No code yet? <button type="button" className="au-link au-link-inline" onClick={handleResendOtp}>Resend code</button></>
+                        }
+                      </div>
+                      <button type="submit" className="au-btn"
+                        disabled={loading || otp.join("").length < 6}>
+                        {loading ? <><span className="au-spinner" aria-hidden="true" /> Checking code…</> : "Sign in"}
+                      </button>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
 
-                <p className="sent-note">
-                  Didn't get the email? Check your spam, or{" "}
-                  <button type="button" onClick={() => { setView("forgot"); setErrorMsg(""); }}>
-                    try a different address
-                  </button>.
-                </p>
+          {/* ════════ VIEW: FORGOT PASSWORD ════════ */}
+          {view === "forgot" && (
+            <div>
+              <button className="au-link au-back" onClick={() => goToView("login")} type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+                Back to sign in
+              </button>
 
-                <div className="divider">
-                  <div className="divider-line" />
-                  <span className="divider-text">or</span>
-                  <div className="divider-line" />
-                </div>
+              <h2 className="au-title">Reset your password</h2>
+              <p className="au-sub">Enter your work email and we'll send you a link to set a new password.</p>
 
-                <button type="button" className="back-to-login-btn" onClick={() => goToView("login")}>
-                  ← Back to Sign In
-                </button>
+              <div className="au-note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+                <p>The link works once and expires after <strong>15 minutes</strong>.</p>
               </div>
-            )}
 
-          </div>
+              {errorMsg && (
+                <div className="au-error" role="alert">{errorIcon}<span>{errorMsg}</span></div>
+              )}
+
+              <form onSubmit={handleSendResetLink}>
+                <div className={`au-field ${focused === "reset-email" ? "is-focused" : ""}`}>
+                  <label className="au-label" htmlFor="reset-email">Work email</label>
+                  <input id="reset-email" type="email" className="au-input" placeholder="name@company.com"
+                    autoComplete="username"
+                    value={resetEmail} onChange={(e) => setResetEmail(e.target.value)}
+                    onFocus={() => setFocused("reset-email")} onBlur={() => setFocused(null)}
+                    required autoFocus />
+                </div>
+                <button type="submit" className="au-btn" disabled={resetLoading || !resetEmail}>
+                  {resetLoading
+                    ? <><span className="au-spinner" aria-hidden="true" /> Sending link…</>
+                    : "Send reset link"}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* ════════ VIEW: LINK SENT ════════ */}
+          {view === "forgot-sent" && (
+            <div>
+              <div className="au-done-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              </div>
+              <h2 className="au-title">Check your inbox</h2>
+              <p className="au-sub">
+                We sent a reset link to <strong>{resetEmail}</strong>. Open it within 15 minutes to set a new password.
+              </p>
+
+              <p className="au-small">
+                Nothing arrived? Check your spam folder, or{" "}
+                <button type="button" className="au-link au-link-inline" onClick={() => { setView("forgot"); setErrorMsg(""); }}>
+                  use a different email
+                </button>.
+              </p>
+
+              <div className="au-divider" />
+
+              <button type="button" className="au-btn au-btn-ghost" onClick={() => goToView("login")}>
+                Back to sign in
+              </button>
+            </div>
+          )}
+
         </div>
-      </div>
-    </>
+      </main>
+    </div>
   );
 };
+
+/* ── Shared pieces (also used by ResetPassword.jsx) ─────────────────────── */
+
+export const EyeIcon = ({ open }) => (
+  open
+    ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+
+// Attendance register motif: P = present tick, L = leave ring, A = absent dash, "" = weekend.
+const LEDGER_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const LEDGER_ROWS = [
+  ["0142", "PPPPP"], ["0143", "PPLLP"], ["0151", "PPPPP"], ["0156", "PAPPP"],
+  ["0160", "PPPPP"], ["0167", "PPPPL"], ["0172", "LPPPP"], ["0178", "PPPAP"],
+  ["0181", "PPPPP"], ["0185", "PPPPP"],
+];
+
+const Ledger = () => {
+  const x0 = 64, col = 52, y0 = 34, row = 32;
+  const w = x0 + col * 7;
+  const h = y0 + row * LEDGER_ROWS.length;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      {LEDGER_DAYS.map((d, i) => (
+        <text key={d} x={x0 + col * i + col / 2} y={20} textAnchor="middle">{d}</text>
+      ))}
+      <line x1="0" y1={y0} x2={w} y2={y0} stroke="currentColor" strokeWidth="1" />
+      {LEDGER_ROWS.map(([id, marks], r) => {
+        const cy = y0 + row * r + row / 2;
+        return (
+          <g key={id}>
+            <text x="0" y={cy + 4}>{id}</text>
+            <line x1="0" y1={y0 + row * (r + 1)} x2={w} y2={y0 + row * (r + 1)} stroke="currentColor" strokeWidth=".5" />
+            {marks.split("").map((m, c) => {
+              const cx = x0 + col * c + col / 2;
+              if (m === "P") return <path key={c} d={`M${cx - 6} ${cy} l4 4 l8 -9`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />;
+              if (m === "L") return <circle key={c} cx={cx} cy={cy} r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />;
+              return <line key={c} x1={cx - 5} y1={cy} x2={cx + 5} y2={cy} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />;
+            })}
+          </g>
+        );
+      })}
+      {LEDGER_DAYS.map((d, i) => (
+        <line key={`v${d}`} x1={x0 + col * i} y1={y0 - 26} x2={x0 + col * i} y2={h} stroke="currentColor" strokeWidth=".5" />
+      ))}
+    </svg>
+  );
+};
+
+export const AuthBrand = ({ title, body, bandLine }) => (
+  <aside className="au-brand">
+    <div>
+      <div className="au-mark">
+        <span className="au-mark-glyph" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
+            <line x1="3.5" y1="9" x2="20.5" y2="9" />
+            <line x1="9" y1="9" x2="9" y2="20.5" />
+            <path d="M12 15l2 2 4-4.5" />
+          </svg>
+        </span>
+        <span className="au-mark-name">HR Elite</span>
+      </div>
+      <p className="au-band-line">{bandLine}</p>
+    </div>
+
+    <div className="au-statement">
+      <h1>{title}</h1>
+      <p>{body}</p>
+    </div>
+
+    <div className="au-ledger">
+      <Ledger />
+    </div>
+  </aside>
+);
 
 export default Login;

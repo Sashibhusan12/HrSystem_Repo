@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Sparkles, ChevronRight, Check,
   AlertCircle, Loader2, RefreshCw, X,
@@ -16,6 +16,7 @@ const FEATURES = [
 const INITIAL_FORM = { planName: "", price: "", employees: "" };
 
 function Toast({ type, message, onClose }) {
+
   if (!message) return null;
   return (
     <div className={`cp-toast cp-toast--${type}`}>
@@ -101,7 +102,7 @@ export default function CreatePlan() {
         <div className="cp-form-card">
           <h2 className="cp-form-title">Plan Configuration</h2>
           <p className="cp-form-desc">
-            Define the plan details. Fields marked <span style={{ color: "var(--gold)" }}>*</span> are required.
+            Define the plan details. Fields marked <span style={{ color: "var(--c-rose)" }}>*</span> are required.
           </p>
 
           {isError && (

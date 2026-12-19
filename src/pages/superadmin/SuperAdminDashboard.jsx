@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import "../../styles/superadmin.css";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -59,10 +60,10 @@ function timeAgo(dateString) {
 // since the API only returns freeform text, not a type/category field.
 function activityVisual(description = "") {
   const d = description.toLowerCase();
-  if (d.includes("tenant")) return { icon: UserPlus, bg: "bg-indigo-100", fg: "text-indigo-600" };
-  if (d.includes("permission") || d.includes("admin")) return { icon: ShieldCheck, bg: "bg-green-100", fg: "text-green-600" };
-  if (d.includes("backup") || d.includes("server")) return { icon: Server, bg: "bg-purple-100", fg: "text-purple-600" };
-  return { icon: Activity, bg: "bg-slate-100", fg: "text-slate-600" };
+  if (d.includes("tenant")) return { icon: UserPlus, bg: "sa-tone--jade", fg: "" };
+  if (d.includes("permission") || d.includes("admin")) return { icon: ShieldCheck, bg: "sa-tone--green", fg: "" };
+  if (d.includes("backup") || d.includes("server")) return { icon: Server, bg: "sa-tone--sky", fg: "" };
+  return { icon: Activity, bg: "sa-tone--neutral", fg: "" };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -70,50 +71,46 @@ function activityVisual(description = "") {
 // ─────────────────────────────────────────────────────────────────────────
 
 const StatCard = ({ title, value, icon: Icon, color, growth }) => (
-  <div className="relative overflow-hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-xl transition">
-    <div className={`absolute right-0 top-0 w-32 h-32 rounded-full blur-3xl opacity-30 ${color}`}></div>
-
-    <div className="flex justify-between items-start">
-      <div className={`p-4 rounded-2xl ${color}`}>
-        <Icon size={28} className="text-white" />
-      </div>
-
-      {growth != null && (
-        <div className="flex items-center gap-1 text-green-600 font-semibold text-sm">
-          <TrendingUp size={15} />
-          {growth}
-        </div>
-      )}
+  <div className={`sa-card sa-stat ${color || ""}`}>
+    <div className="sa-stat-top">
+      <span className="sa-stat-label">{title}</span>
+      <Icon size={16} className="sa-stat-icon" aria-hidden="true" />
     </div>
 
-    <p className="mt-6 text-sm text-slate-500 font-medium">{title}</p>
-    <h2 className="text-4xl font-extrabold text-slate-900 mt-2">{value}</h2>
+    <h2 className="sa-stat-value">{value}</h2>
+
+    {growth != null && (
+      <span className="sa-stat-hint sa-stat-hint--up">
+        <TrendingUp size={13} />
+        {growth}
+      </span>
+    )}
   </div>
 );
 
 const StatCardSkeleton = () => (
-  <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm animate-pulse">
-    <div className="flex justify-between items-start">
-      <div className="p-4 rounded-2xl bg-slate-200 w-14 h-14" />
-      <div className="w-10 h-4 bg-slate-200 rounded" />
+  <div className="sa-card sa-stat">
+    <div className="sa-stat-top">
+      <div className="sa-skel h-3 w-24" />
+      <div className="sa-skel h-4 w-4" />
     </div>
-    <div className="mt-6 h-3 w-24 bg-slate-200 rounded" />
-    <div className="mt-3 h-8 w-20 bg-slate-200 rounded" />
+    <div className="sa-skel mt-2 h-8 w-20" />
+    <div className="sa-skel mt-1 h-3 w-14" />
   </div>
 );
 
 const ActivityCard = ({ activities, loading }) => (
-  <div className="bg-white rounded-3xl border p-6 shadow-sm">
-    <h2 className="text-xl font-bold mb-6">Latest Activity</h2>
+  <div className="sa-card p-5 sm:p-6">
+    <h2 className="sa-card-title mb-4">Latest activity</h2>
 
     {loading && (
-      <div className="space-y-6 animate-pulse">
+      <div className="space-y-5">
         {[1, 2, 3].map((i) => (
-          <div className="flex gap-4" key={i}>
-            <div className="p-3 rounded-full bg-slate-100 w-11 h-11" />
+          <div className="flex gap-3" key={i}>
+            <div className="sa-skel w-9 h-9 shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-40 bg-slate-100 rounded" />
-              <div className="h-3 w-20 bg-slate-100 rounded" />
+              <div className="sa-skel h-4 w-40 max-w-full" />
+              <div className="sa-skel h-3 w-20" />
             </div>
           </div>
         ))}
@@ -121,21 +118,21 @@ const ActivityCard = ({ activities, loading }) => (
     )}
 
     {!loading && (!activities || activities.length === 0) && (
-      <p className="text-sm text-slate-500">No recent activity.</p>
+      <p className="text-sm sa-muted">No recent activity.</p>
     )}
 
     {!loading && activities && activities.length > 0 && (
-      <div className="space-y-6">
+      <div className="sa-activity-list">
         {activities.map((a, i) => {
           const { icon: Icon, bg, fg } = activityVisual(a.description);
           return (
-            <div className="flex gap-4" key={i}>
-              <div className={`p-3 rounded-full ${bg}`}>
-                <Icon className={fg} />
+            <div className="flex gap-3 py-3 first:pt-0 last:pb-0" key={i}>
+              <div className={`sa-tone ${bg}`}>
+                <Icon size={16} className={fg} />
               </div>
-              <div>
-                <p className="font-semibold">{a.title || a.description}</p>
-                <span className="text-sm text-slate-500">{timeAgo(a.createdOn)}</span>
+              <div className="min-w-0">
+                <p className="m-0 text-sm font-medium sa-ink break-words">{a.title || a.description}</p>
+                <span className="text-xs sa-faint">{timeAgo(a.createdOn)}</span>
               </div>
             </div>
           );
@@ -182,14 +179,14 @@ export default function SuperAdminDashboard() {
       value: dashboard.totalTenants?.toLocaleString() ?? "0",
       growth: growthLabel,
       icon: Building2,
-      color: "bg-gradient-to-br from-indigo-500 to-blue-600",
+      color: "",
     },
     {
       title: "Active Users",
       value: formatCompact(dashboard.activeUsers),
       growth: growthLabel,
       icon: Users,
-      color: "bg-gradient-to-br from-green-500 to-emerald-600",
+      color: "",
     },
     {
       title: "Monthly Revenue",
@@ -200,14 +197,14 @@ export default function SuperAdminDashboard() {
       value: "Coming soon",
       growth: null,
       icon: DollarSign,
-      color: "bg-gradient-to-br from-yellow-500 to-orange-600",
+      color: "",
     },
     {
       title: "Subscriptions",
       value: dashboard.totalSubscriptions?.toLocaleString() ?? "0",
       growth: growthLabel,
       icon: CreditCard,
-      color: "bg-gradient-to-br from-purple-500 to-pink-600",
+      color: "",
     },
   ] : [];
 
@@ -225,33 +222,31 @@ export default function SuperAdminDashboard() {
   })();
 
   return (
-    <div className="space-y-8">
+    <div className="sa-page space-y-6">
 
       {/* HEADER */}
-      <div className="flex justify-between items-center">
+      <div className="sa-head">
         <div>
-          <h1 className="text-4xl font-black text-slate-900">
-            Super Admin Dashboard 🚀
-          </h1>
-          <p className="text-slate-500 mt-2">
+          <h1 className="sa-title">Super admin dashboard</h1>
+          <p className="sa-sub">
             Complete control center for your SaaS platform
           </p>
         </div>
 
-        <button className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold flex gap-2 items-center">
-          <Crown size={18} />
+        <span className="sa-chip">
+          <Crown size={15} />
           Premium Admin
-        </button>
+        </span>
       </div>
 
       {/* ERROR BANNER */}
       {error && (
-        <div className="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl px-5 py-4">
+        <div className="sa-banner-error" role="alert">
           <AlertCircle size={18} />
-          <span className="flex-1 text-sm font-medium">{error}</span>
+          <span className="flex-1 min-w-0 text-sm font-medium">{error}</span>
           <button
             onClick={loadDashboard}
-            className="flex items-center gap-1 text-sm font-semibold px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 transition"
+            className="sa-btn sa-btn--danger sa-btn--sm"
           >
             <RefreshCw size={13} /> Retry
           </button>
@@ -259,26 +254,26 @@ export default function SuperAdminDashboard() {
       )}
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {loading
           ? [1, 2, 3, 4].map((i) => <StatCardSkeleton key={i} />)
           : cards.map((x, i) => <StatCard key={i} {...x} />)
         }
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 
         {/* ANALYTICS */}
-        <div className="xl:col-span-2 bg-white rounded-3xl border shadow-sm p-7">
-          <div className="flex justify-between">
-            <h2 className="text-xl font-bold">Revenue Analytics</h2>
-            <Activity className="text-indigo-600" />
+        <div className="xl:col-span-2 sa-card p-5 sm:p-6">
+          <div className="flex justify-between items-center gap-3">
+            <h2 className="sa-card-title">Revenue analytics</h2>
+            <Activity size={18} className="sa-faint" />
           </div>
 
-          <div className="mt-8 h-72 rounded-2xl bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 flex items-center justify-center">
+          <div className="sa-well mt-5 h-56 sm:h-72 flex items-center justify-center p-4">
             <div className="text-center">
-              <TrendingUp size={50} className="mx-auto text-indigo-500" />
-              <p className="mt-3 text-slate-500">
+              <TrendingUp size={32} className="mx-auto sa-faint" />
+              <p className="mt-3 mb-0 text-sm sa-muted max-w-xs mx-auto">
                 {loading
                   ? "Loading revenue data…"
                   : "Revenue tracking coming soon — no payment gateway connected yet"}
@@ -291,33 +286,39 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* BOTTOM CARDS */}
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-        <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-3xl p-6 text-white">
-          <Database />
-          <h3 className="mt-5 text-xl font-bold">Database Status</h3>
-          <p className="text-4xl font-black mt-3">99.99%</p>
-          <p>Healthy performance</p>
+        <div className="sa-card sa-stat">
+          <div className="sa-stat-top">
+            <span className="sa-stat-label">Database status</span>
+            <Database size={16} className="sa-stat-icon" />
+          </div>
+          <p className="sa-stat-value">99.99%</p>
+          <span className="sa-stat-hint">Healthy performance</span>
         </div>
 
-        <div className="bg-white rounded-3xl border p-6">
-          <Building2 className="text-indigo-600" />
-          <h3 className="font-bold mt-4">Top Plan</h3>
-          <p className="text-3xl font-black mt-2">
+        <div className="sa-card sa-stat">
+          <div className="sa-stat-top">
+            <span className="sa-stat-label">Top plan</span>
+            <Building2 size={16} className="sa-stat-icon" />
+          </div>
+          <p className="sa-stat-value">
             {loading ? "…" : topPlan?.planType ?? "—"}
           </p>
-          <span className="text-slate-500">
+          <span className="sa-stat-hint">
             {loading ? "" : `${topPlan?.count ?? 0} Companies`}
           </span>
         </div>
 
-        <div className="bg-white rounded-3xl border p-6">
-          <ArrowUpRight className="text-green-600" />
-          <h3 className="font-bold mt-4">Growth Rate</h3>
-          <p className="text-3xl font-black mt-2">
+        <div className="sa-card sa-stat">
+          <div className="sa-stat-top">
+            <span className="sa-stat-label">Growth rate</span>
+            <ArrowUpRight size={16} className="sa-stat-icon" />
+          </div>
+          <p className="sa-stat-value">
             {loading ? "…" : `+${dashboard?.growthRate ?? 0}%`}
           </p>
-          <span className="text-slate-500">Compared last month</span>
+          <span className="sa-stat-hint">Compared last month</span>
         </div>
 
       </div>

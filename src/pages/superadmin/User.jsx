@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     Sparkles,
     Check,
@@ -11,6 +11,8 @@ import {
 
 import { useAuth } from "../../context/AuthContext";
 import "../../styles/tenant.css";
+
+const PAGE_SIZE = 20;
 
 
 const INITIAL_FORM = {
@@ -37,6 +39,13 @@ const INITIAL_FORM = {
 
 
 function Toast({ type, message, onClose }) {
+    // auto-dismiss after 4s
+    useEffect(() => {
+        if (!message) return undefined;
+        const t = setTimeout(() => onClose && onClose(), 4000);
+        return () => clearTimeout(t);
+    }, [message]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
 
     if (!message) return null;
@@ -106,6 +115,17 @@ export default function UserManagement() {
 
     const [errors, setErrors] = useState({});
 
+    /* ---------- list: search / filters / paging (server side) ---------- */
+    const [search, setSearch] = useState("");
+    const [query, setQuery] = useState("");
+    const [roleFilter, setRoleFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [listLoading, setListLoading] = useState(false);
+    const listSeq = useRef(0);
+
 
 
     useEffect(() => {
@@ -116,13 +136,24 @@ export default function UserManagement() {
 
             await loadDesignations();
 
-            await loadUsers();
-
         };
 
         load();
 
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Debounce the search box; a new search always starts at page 1.
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setQuery(search.trim());
+            setPage(1);
+        }, 300);
+        return () => clearTimeout(t);
+    }, [search]);
+
+    useEffect(() => {
+        loadUsers();
+    }, [page, query, roleFilter, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
 
@@ -169,19 +200,57 @@ export default function UserManagement() {
     });
 
 
+    // Loads the current page with the current search / filters.
     const loadUsers = async () => {
 
+        const seq = ++listSeq.current;
+        setListLoading(true);
 
-        const res = await getUsers();
+        const res = await getUsers({
+            pageNumber: page,
+            pageSize: PAGE_SIZE,
+            search: query,
+            roleId: roleFilter,
+            isActive: statusFilter
+        });
 
+        if (seq !== listSeq.current) return; // a newer request superseded this one
+        setListLoading(false);
 
         if (res.success) {
 
-            setUsers((res.data || []).map(normalizeUser));
+            const rows = (res.data || []).map(normalizeUser);
+            const pages = Math.max(1, res.paging?.totalPages ?? 1);
+
+            // e.g. the last user on the last page was removed — step back.
+            if (rows.length === 0 && page > pages) {
+                setPage(pages);
+                return;
+            }
+
+            setUsers(rows);
+            setTotalPages(pages);
+            setTotalRecords(res.paging?.totalRecords ?? rows.length);
 
         }
 
+        else {
 
+            setUsers([]);
+            setToast({ type: "error", message: res.message });
+
+        }
+
+    };
+
+    const hasFilters = Boolean(search || roleFilter || statusFilter);
+
+    const clearFilters = () => {
+        setSearch("");
+        setQuery("");
+        setRoleFilter("");
+        setStatusFilter("");
+        setPage(1);
     };
 
     const loadRoles = async () => {
@@ -524,7 +593,7 @@ export default function UserManagement() {
 
 
 
-        <div className="">
+        <div className="tenant-root">
 
 
 
@@ -625,7 +694,55 @@ export default function UserManagement() {
                     <div className="tenant-card">
 
 
-                        <table>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--c-line)" }}>
+
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Search name, email or phone"
+                                aria-label="Search users"
+                                style={{ flex: "1 1 240px", minWidth: 0 }}
+                            />
+
+                            {
+                                roles.length > 0 &&
+                                <select
+                                    value={roleFilter}
+                                    onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
+                                    aria-label="Filter by role"
+                                    style={{ flex: "0 1 200px" }}
+                                >
+                                    <option value="">All roles</option>
+                                    {roles.map(r => (
+                                        <option key={r.roleId} value={String(r.roleId)}>{r.roleName}</option>
+                                    ))}
+                                </select>
+                            }
+
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+                                aria-label="Filter by status"
+                                style={{ flex: "0 1 160px" }}
+                            >
+                                <option value="">All statuses</option>
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+
+                            {
+                                hasFilters &&
+                                <button type="button" className="tenant-btn" onClick={clearFilters}
+                                    style={{ background: "transparent", color: "var(--c-ink)", borderColor: "var(--c-line-strong)" }}>
+                                    Clear
+                                </button>
+                            }
+
+                        </div>
+
+
+                        <div className="tenant-table-wrap"><table>
 
 
                             <thead>
@@ -792,7 +909,70 @@ export default function UserManagement() {
                             </tbody>
 
 
-                        </table>
+                        </table></div>
+
+
+                        {
+
+                            listLoading && users.length === 0 &&
+
+                            <div style={{ padding: "24px 16px", textAlign: "center", fontSize: 13, color: "var(--c-ink-3)" }}>
+
+                                <Loader2 size={16} className="spin" /> Loading users…
+
+                            </div>
+
+                        }
+
+
+                        {
+
+                            !listLoading && users.length === 0 &&
+
+                            <div style={{ padding: "24px 16px", textAlign: "center", fontSize: 13, color: "var(--c-ink-3)" }}>
+
+                                {hasFilters ? "No users match these filters" : "No users found"}
+
+                            </div>
+
+                        }
+
+
+                        <div className="pagination">
+
+                            <span style={{ fontSize: 13, color: "var(--c-ink-2)" }}>
+
+                                Page {page} of {totalPages}
+
+                                {totalRecords > 0 && ` · ${totalRecords} users`}
+
+                            </span>
+
+                            <div style={{ display: "flex", gap: 8 }}>
+
+                                <button
+                                    type="button"
+                                    className="tenant-btn"
+                                    disabled={page <= 1 || listLoading}
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    style={{ opacity: (page <= 1 || listLoading) ? 0.5 : 1 }}
+                                >
+                                    Previous
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="tenant-btn"
+                                    disabled={page >= totalPages || listLoading}
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    style={{ opacity: (page >= totalPages || listLoading) ? 0.5 : 1 }}
+                                >
+                                    Next
+                                </button>
+
+                            </div>
+
+                        </div>
 
 
                     </div>

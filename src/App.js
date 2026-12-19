@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import "./styles/topNavbar.css";
-import "./styles/sidebar.css";
-import "./styles/responsive.css"; // ✅ NEW: responsive breakpoints
+import "./styles/theme.css";
+import "./styles/shell.css";
 import { ToastContainer } from "react-toastify";
 import {
   BrowserRouter as Router,
@@ -16,18 +15,28 @@ import { AuthProvider, useAuth, useMenus } from "./context/AuthContext"; // ✅ 
 
 import {
   Bell, Moon, Sun, BarChart2,
-  Settings, User, MessageSquare,
+  Settings, User,
   LogOut, Search, ChevronDown,
-  Zap, Calendar, DollarSign,
+  Calendar, DollarSign,
   Shield, Activity,
   Home, Users, TrendingUp, FileText, Briefcase,
   Clock, Award, Database, Globe,
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen,
+  MessageCircle, Video, Mail, Server, Send,
 } from "lucide-react";
 
-import Nav from "react-bootstrap/Nav";
 import NavDropdown from "react-bootstrap/NavDropdown";
+import NotificationBell from "./components/hrms/NotificationBell";
+import Announcements from "./pages/announcements/Announcements";
+import { RealtimeProvider, useRealtime } from "./context/RealtimeContext";
+import Chat from "./pages/chat/Chat";
+import Meetings from "./pages/meetings/Meetings";
+import MailServer from "./pages/settings/communication/MailServer";
+import EmailTemplates from "./pages/settings/communication/EmailTemplates";
+import EmailLog from "./pages/settings/communication/EmailLog";
+import CommunicationGeneral from "./pages/settings/communication/CommunicationGeneral";
+import PlatformEmailSettings from "./pages/settings/communication/PlatformEmailSettings";
 
 import Login from "./pages/auth/Login";
 import SuperAdminDashboard from "./pages/superadmin/SuperAdminDashboard";
@@ -54,6 +63,28 @@ import AttendanceRules from "./pages/hr/AttendanceRules";
 import Salarycomponents from "./pages/hr/Salarycomponents";
 import EmployeeMaster from "./pages/hr/Employeemaster";
 
+// ── Phase 2 modules ──
+import HrDashboard from "./pages/hr/HrDashboard";
+import DailyAttendance from "./pages/attendance/DailyAttendance";
+import AttendanceRegister from "./pages/attendance/AttendanceRegister";
+import AttendanceSecurity from "./pages/attendance/AttendanceSecurity";
+import LeaveRequests from "./pages/leave/LeaveRequests";
+import LeaveBalances from "./pages/leave/LeaveBalances";
+import LeaveEncashment from "./pages/leave/LeaveEncashment";
+import SalaryStructures from "./pages/payroll/SalaryStructures";
+import PayrollRuns from "./pages/payroll/PayrollRuns";
+import PayslipPage from "./pages/payroll/PayslipPage";
+import EmployeeReport from "./pages/reports/EmployeeReport";
+import AttendanceReport from "./pages/reports/AttendanceReport";
+import LeaveReport from "./pages/reports/LeaveReport";
+import PayrollReport from "./pages/reports/PayrollReport";
+import EssDashboard from "./pages/ess/EssDashboard";
+import MyAttendance from "./pages/ess/MyAttendance";
+import MyLeave from "./pages/ess/MyLeave";
+import MyPayslips from "./pages/ess/MyPayslips";
+import MyProfile from "./pages/ess/MyProfile";
+import TeamApprovals from "./pages/ess/TeamApprovals";
+
 // ═══════════════════════════════════════════════════
 // ICON MAP
 // ═══════════════════════════════════════════════════
@@ -62,7 +93,7 @@ const ICON_MAP = {
   BarChart2, Settings, User, FileText, Briefcase,
   Clock, Award, Bell, Shield, Database, Globe,
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
-  Activity, Search,
+  Activity, Search, MessageCircle, Video, Mail, Server, Send,
   home: Home, users: Users, calendar: Calendar,
   dollar: DollarSign, trending: TrendingUp,
   chart: BarChart2, settings: Settings, profile: User,
@@ -71,6 +102,26 @@ const ICON_MAP = {
   database: Database, globe: Globe, layers: Layers,
   piechart: PieChart, clipboard: Clipboard,
   book: BookOpen, credit: CreditCard,
+};
+
+// Topbar shortcut to Chat with the live unread count.
+const ChatShortcut = () => {
+  const { chatUnread } = useRealtime();
+  const { user } = useAuth();
+  if (String(user?.role) === "1") return null; // SuperAdmin has no company chat
+  const badge = chatUnread > 99 ? "99+" : chatUnread;
+  return (
+    <Link
+      to="/app/chat"
+      className="topbar-icon-btn"
+      title="Chat"
+      aria-label={chatUnread > 0 ? `Chat, ${chatUnread} unread` : "Chat"}
+      style={{ position: "relative" }}
+    >
+      <MessageCircle size={17} strokeWidth={2} />
+      {chatUnread > 0 && <span className="topbar-badge">{badge}</span>}
+    </Link>
+  );
 };
 
 const MenuIcon = ({ name, size = 18, ...props }) => {
@@ -88,12 +139,12 @@ const PrivateRoute = ({ children }) => {
 
 const RoleBasedRedirect = () => {
   const { user } = useAuth();
-  switch (user?.role) {
+  switch (String(user?.role ?? localStorage.getItem("role") ?? "")) {
     case "1": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "2": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "3": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "4": return <Navigate to="/app/superadmin/dashboard" replace />;
-    case "5": return <Navigate to="/app/superadmin/dashboard" replace />;
+    case "2":
+    case "3": return <Navigate to="/app/hr/dashboard" replace />;
+    case "4":
+    case "5": return <Navigate to="/app/ess/dashboard" replace />;
     default: return <Navigate to="/app/superadmin/dashboard" replace />;
   }
 };
@@ -238,9 +289,6 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
     return () => document.body.classList.remove("sidebar-mobile-locked");
   }, [mobileOpen]);
 
-  const userInitials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
-    : "HR";
 
   return (
     <>
@@ -316,19 +364,14 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
             {!collapsed && <span className="sidebar-item-label">Settings</span>}
           </Link>
           <div className={`sidebar-user ${collapsed ? "collapsed" : ""}`}>
-            <div className="sidebar-user-avatar">{userInitials}</div>
+            <UserAvatar className="sidebar-user-avatar" />
             {!collapsed && (
               <div className="sidebar-user-info">
                 <span className="sidebar-user-name">
                   {user?.name || user?.username || "Administrator"}
                 </span>
                 <span className="sidebar-user-role">
-                  {user?.role === "1" ? "Super Admin"
-                    : user?.role === "2" ? "Admin"
-                      : user?.role === "3" ? "HR"
-                        : user?.role === "4" ? "Employee"
-                          : user?.role === "5" ? "Manager"
-                            : "User"}
+                  {roleName(user?.role)}
                 </span>
               </div>
             )}
@@ -351,88 +394,116 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
 // ═══════════════════════════════════════════════════
 // TOP NAVBAR
 // ═══════════════════════════════════════════════════
-const TopNavbar = ({ onMobileMenuToggle }) => {
-  const { user } = useAuth();
-  const [notifications] = useState(3);
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
-  const [scrolled, setScrolled] = useState(false);
-  const [lightMode, setLightMode] = useState(
-    () => localStorage.getItem("lightMode") === "true"
+/** Round avatar: the user's profile photo when they have one, initials otherwise. */
+const UserAvatar = ({ className }) => {
+  const { user, avatarUrl } = useAuth();
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [avatarUrl]);
+  const initials = user?.name
+    ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
+    : "HR";
+  return (
+    <div className={className}>
+      {avatarUrl && !broken
+        ? <img src={avatarUrl} alt="" onError={() => setBroken(true)} />
+        : initials}
+    </div>
   );
+};
+
+const ROLE_NAMES = { "1": "Super Admin", "2": "Admin", "3": "HR", "4": "Employee", "5": "Manager" };
+const roleName = (role) => ROLE_NAMES[String(role ?? "")] || "User";
+
+/** Find the menu entry (and its parent group) for the current path. */
+const findCrumbs = (menus, path) => {
+  for (const m of menus || []) {
+    if (m.path === path) return [m.menuName];
+    const child = (m.children || []).find((c) => c.path === path);
+    if (child) return [m.menuName, child.menuName];
+  }
+  return null;
+};
+
+const applyTheme = (dark) => {
+  document.body.classList.toggle("theme-dark", dark);
+  document.body.classList.remove("light-mode");
+};
+
+const TopNavbar = ({ onMobileMenuToggle }) => {
+  const { user, logout } = useAuth();
+  const { menus } = useMenus();
+  const location = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("lightMode", lightMode);
-    document.body.classList.toggle("light-mode", lightMode);
-  }, [lightMode]);
+    localStorage.setItem("theme", dark ? "dark" : "light");
+    applyTheme(dark);
+  }, [dark]);
 
-  const userInitials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
-    : "HR";
+  const crumbs = findCrumbs(menus, location.pathname);
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <header className={`top-navbar ${scrolled ? "scrolled" : ""}`}>
-      <button className="mobile-menu-btn" onClick={onMobileMenuToggle}>
+      <button className="mobile-menu-btn" onClick={onMobileMenuToggle} aria-label="Open menu">
         <Menu size={20} strokeWidth={2} />
       </button>
+
+      {crumbs ? (
+        <nav className="topbar-crumbs" aria-label="Breadcrumb">
+          {crumbs.length > 1 && (
+            <>
+              <span>{crumbs[0]}</span>
+              <ChevronRight size={14} />
+            </>
+          )}
+          <strong>{crumbs[crumbs.length - 1]}</strong>
+        </nav>
+      ) : (
+        <span className="topbar-date">{today}</span>
+      )}
 
       <div className="topbar-spacer" />
 
       <div className="topbar-actions">
-        <button className="topbar-icon-btn" onClick={() => setLightMode((m) => !m)} title={lightMode ? "Dark mode" : "Light mode"}>
-          {lightMode ? <Moon size={17} strokeWidth={2} /> : <Sun size={17} strokeWidth={2} />}
+        {crumbs && <span className="topbar-date">{today}</span>}
+        <button
+          className="topbar-icon-btn"
+          onClick={() => setDark((d) => !d)}
+          title={dark ? "Switch to light theme" : "Switch to dark theme"}
+          aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+        >
+          {dark ? <Sun size={17} strokeWidth={2} /> : <Moon size={17} strokeWidth={2} />}
         </button>
 
-        <NavDropdown
-          align="end"
-          title={
-            <div className="topbar-icon-btn">
-              <Bell size={17} strokeWidth={2} />
-              {notifications > 0 && <span className="topbar-badge">{notifications}</span>}
-            </div>
-          }
-          id="notifications-dropdown"
-          className="topbar-dropdown"
-        >
-          <NavDropdown.Header>Notifications</NavDropdown.Header>
-          <NavDropdown.Divider />
-          <NavDropdown.Item><Zap size={14} style={{ color: "var(--gold-primary)" }} /> New employee joined</NavDropdown.Item>
-          <NavDropdown.Item><Calendar size={14} style={{ color: "var(--accent-teal)" }} /> Leave request approved</NavDropdown.Item>
-          <NavDropdown.Item><DollarSign size={14} style={{ color: "#6ee7b7" }} /> Q4 payroll processed</NavDropdown.Item>
-          <NavDropdown.Divider />
-          <NavDropdown.Item className="text-center" style={{ fontSize: "0.78rem" }}>View All</NavDropdown.Item>
-        </NavDropdown>
+        <ChatShortcut />
+
+        <NotificationBell />
 
         <span className="topbar-sep" />
 
         <NavDropdown
           align="end"
-          title={<div className="topbar-avatar">{userInitials}</div>}
+          title={<UserAvatar className="topbar-avatar" />}
           id="user-dropdown"
           className="topbar-dropdown"
         >
           <NavDropdown.Header>
             <div>{user?.name || user?.username || "Administrator"}</div>
-            <small style={{ color: "gray", fontWeight: "normal" }}>
-              {user?.role === "1" ? "Super Admin"
-                : user?.role === "2" ? "Admin"
-                  : user?.role === "3" ? "HR"
-                    : user?.role === "4" ? "Employee"
-                      : user?.role === "5" ? "Manager"
-                        : "User"}
-            </small>
+            <small style={{ fontWeight: "normal" }}>{roleName(user?.role)}</small>
           </NavDropdown.Header>
           <NavDropdown.Divider />
           <NavDropdown.Item as={Link} to="/app/profile"><User size={14} /> Profile</NavDropdown.Item>
           <NavDropdown.Item as={Link} to="/app/settings"><Settings size={14} /> Settings</NavDropdown.Item>
           <NavDropdown.Divider />
-          <NavDropdown.Item className="text-danger" onClick={() => { window.location.href = "/"; }}>
+          <NavDropdown.Item className="text-danger" onClick={() => { logout(); window.location.href = "/"; }}>
             <LogOut size={14} /> Sign out
           </NavDropdown.Item>
         </NavDropdown>
@@ -498,6 +569,9 @@ const Layout = () => {
 // ═══════════════════════════════════════════════════
 // APP — ✅ AuthProvider wraps everything
 // ═══════════════════════════════════════════════════
+// Apply the saved theme before first paint of any route (login included).
+applyTheme(localStorage.getItem("theme") === "dark");
+
 export default function App() {
   return (
     <AuthProvider>
@@ -506,7 +580,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/app" element={<PrivateRoute><Layout /></PrivateRoute>}>
+          <Route path="/app" element={<PrivateRoute><RealtimeProvider><Layout /></RealtimeProvider></PrivateRoute>}>
             <Route index element={<RoleBasedRedirect />} />
             <Route path="superadmin/dashboard" element={<SuperAdminDashboard />} />
             <Route path="superadmin/plans/create" element={<CreatePlan />} />
@@ -528,6 +602,36 @@ export default function App() {
             <Route path="AttendanceRules" element={<AttendanceRules />} />
             <Route path="Salarycomponents" element={<Salarycomponents />} />
             <Route path="EmployeeMaster" element={<EmployeeMaster />} />
+
+            {/* Phase 2 */}
+            <Route path="hr/dashboard" element={<HrDashboard />} />
+            <Route path="attendance/daily" element={<DailyAttendance />} />
+            <Route path="attendance/register" element={<AttendanceRegister />} />
+            <Route path="attendance/security" element={<AttendanceSecurity />} />
+            <Route path="leave/requests" element={<LeaveRequests />} />
+            <Route path="leave/balances" element={<LeaveBalances />} />
+            <Route path="leave/encashment" element={<LeaveEncashment />} />
+            <Route path="payroll/structures" element={<SalaryStructures />} />
+            <Route path="payroll/runs" element={<PayrollRuns />} />
+            <Route path="payroll/payslips/:payslipId" element={<PayslipPage />} />
+            <Route path="reports/employees" element={<EmployeeReport />} />
+            <Route path="reports/attendance" element={<AttendanceReport />} />
+            <Route path="reports/leave" element={<LeaveReport />} />
+            <Route path="reports/payroll" element={<PayrollReport />} />
+            <Route path="ess/dashboard" element={<EssDashboard />} />
+            <Route path="ess/attendance" element={<MyAttendance />} />
+            <Route path="ess/leave" element={<MyLeave />} />
+            <Route path="ess/payslips" element={<MyPayslips />} />
+            <Route path="ess/profile" element={<MyProfile />} />
+            <Route path="ess/approvals" element={<TeamApprovals />} />
+            <Route path="announcements" element={<Announcements />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="meetings" element={<Meetings />} />
+            <Route path="settings/mail-server" element={<MailServer />} />
+            <Route path="settings/email-templates" element={<EmailTemplates />} />
+            <Route path="settings/email-log" element={<EmailLog />} />
+            <Route path="settings/communication" element={<CommunicationGeneral />} />
+            <Route path="superadmin/email-settings" element={<PlatformEmailSettings />} />
             
  
             <Route path="profile" element={<Profile />} />

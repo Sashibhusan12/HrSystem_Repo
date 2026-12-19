@@ -19,7 +19,7 @@ const checkboxStyle = {
     minWidth: "16px",
     minHeight: "16px",
     flexShrink: 0,
-    accentColor: "#d4af37",
+    accentColor: "var(--c-jade)",
     cursor: "pointer",
 };
 
@@ -27,6 +27,7 @@ const checkboxStyle = {
 // Toast
 // ─────────────────────────────────────────────────────────────────────────────
 function Toast({ type, message, onClose }) {
+
     if (!message) return null;
     return (
         <div className={`cp-toast cp-toast--${type}`}>
@@ -325,14 +326,14 @@ export default function Permissions() {
                     max-width: 16px !important;
                     max-height: 16px !important;
                     flex-shrink: 0 !important;
-                    accent-color: #d4af37 !important;
+                    accent-color: var(--c-jade) !important;
                     position: static !important;
                     inset: auto !important;
                     content: none !important;
                 }
                 .cp-menu-row-label,
                 .cp-menu-row-label span {
-                    color: #f2e8d5 !important;
+                    color: var(--c-ink) !important;
                     opacity: 1 !important;
                 }
             `}</style>
@@ -406,7 +407,7 @@ export default function Permissions() {
                     </div>
                     <div className="cp-field">
                         <label className="cp-label">
-                            Tenant <span style={{ color: "#9CA3AF" }}>(Optional)</span>
+                            Tenant <span style={{ color: "var(--c-ink-3)", fontWeight: 400 }}>(Optional)</span>
                         </label>
 
                         <select
@@ -463,8 +464,8 @@ export default function Permissions() {
 
                     {!menusLoading && !permsLoading && !menusError && menuTree.length === 0 && (
                         <div className="cp-table-center">
-                            <LayoutGrid size={30} style={{ color: "#d4c9b0" }} />
-                            <p style={{ color: "#9a9080" }}>No menus found.</p>
+                            <LayoutGrid size={30} style={{ color: "var(--c-ink-3)" }} />
+                            <p style={{ color: "var(--c-ink-2)" }}>No menus found.</p>
                         </div>
                     )}
 
@@ -481,10 +482,10 @@ export default function Permissions() {
                                                 alignItems: "center",
                                                 gap: "0.6rem",
                                                 padding: "0.55rem 0.75rem",
-                                                borderRadius: "8px",
+                                                borderRadius: "var(--r-sm)",
                                                 cursor: rowBusy ? "default" : "pointer",
                                                 background: isFullyChecked(menu)
-                                                    ? "rgba(212, 175, 55, 0.12)"
+                                                    ? "var(--c-jade-soft)"
                                                     : "transparent",
                                                 fontWeight: 600,
                                                 opacity: rowBusy ? 0.6 : 1,
@@ -504,11 +505,11 @@ export default function Permissions() {
                                                     style={checkboxStyle}
                                                 />
                                             )}
-                                            <span style={{ color: "#f2e8d5" }}>{menu.menuName}</span>
+                                            <span style={{ color: "var(--c-ink)" }}>{menu.menuName}</span>
                                         </label>
 
                                         {menu.children.length > 0 && (
-                                            <div style={{ marginLeft: "2rem", borderLeft: "2px solid #ecdfc3", paddingLeft: "0.75rem" }}>
+                                            <div style={{ marginLeft: "2rem", borderLeft: "1px solid var(--c-line)", paddingLeft: "0.75rem" }}>
                                                 {menu.children.map((child) => {
                                                     const childBusy = pendingIds.has(child.menuId);
                                                     return (
@@ -520,11 +521,11 @@ export default function Permissions() {
                                                                 alignItems: "center",
                                                                 gap: "0.6rem",
                                                                 padding: "0.4rem 0.75rem",
-                                                                borderRadius: "8px",
-                                                                margin: "10px",
+                                                                borderRadius: "var(--r-sm)",
+                                                                margin: "2px 0",
                                                                 cursor: childBusy ? "default" : "pointer",
                                                                 background: checkedIds.has(child.menuId)
-                                                                    ? "rgba(212, 175, 55, 0.08)"
+                                                                    ? "color-mix(in srgb, var(--c-jade-soft) 60%, transparent)"
                                                                     : "transparent",
                                                                 fontSize: "0.9rem",
                                                                 opacity: childBusy ? 0.6 : 1,
@@ -541,7 +542,7 @@ export default function Permissions() {
                                                                     style={checkboxStyle}
                                                                 />
                                                             )}
-                                                            <span style={{ color: "#e8dcc4" }}>{child.menuName}</span>
+                                                            <span style={{ color: "var(--c-ink-2)" }}>{child.menuName}</span>
                                                         </label>
                                                     );
                                                 })}
@@ -565,7 +566,7 @@ export default function Permissions() {
                             {selectedRole?.roleName || "No role selected"}
                         </div>
                         <div className="cp-preview-price-row">
-                            <ShieldCheck size={16} style={{ color: selectedRole?.isActive === false ? "#9a9080" : "#22c55e" }} />
+                            <ShieldCheck size={16} style={{ color: selectedRole?.isActive === false ? "var(--c-ink-3)" : "var(--c-green)" }} />
                             <span className="cp-preview-amount" style={{ fontSize: "1rem" }}>
                                 {selectedRole?.isActive === false ? "Inactive Role" : "Active Role"}
                             </span>

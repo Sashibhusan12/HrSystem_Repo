@@ -70,6 +70,13 @@ const SECTIONS = [
 
 
 function Toast({ type, message, onClose }) {
+    // auto-dismiss after 4s
+    useEffect(() => {
+        if (!message) return undefined;
+        const t = setTimeout(() => onClose && onClose(), 4000);
+        return () => clearTimeout(t);
+    }, [message]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
     if (!message) return null;
 
@@ -315,7 +322,8 @@ export default function CompanyProfile() {
 
                     ...INITIAL_FORM,
 
-                    ...normalizeTenant(tenantRes.data)
+                    // GET /Tenant returns a list; for a company user it holds only their own tenant.
+                    ...normalizeTenant(Array.isArray(tenantRes.data) ? (tenantRes.data[0] ?? {}) : tenantRes.data)
 
                 };
 
@@ -606,76 +614,79 @@ export default function CompanyProfile() {
 
             <style>{`
 
+                /* Company Profile — Evergreen Registry. Colours are theme tokens
+                   (theme.css), so body.theme-dark re-themes this page too. */
                 .cp-root {
-                    --cp-ink: #14162B;
-                    --cp-ink-soft: #4A4C63;
-                    --cp-canvas: #F4F5F8;
-                    --cp-panel: #FFFFFF;
-                    --cp-line: #E3E4EC;
-                    --cp-accent: #2E2A6B;
-                    --cp-accent-soft: #EEECF9;
-                    --cp-gold: #A9822F;
-                    --cp-gold-soft: #F6EEDB;
-                    --cp-danger: #B4402A;
-                    --cp-danger-soft: #FBEAE6;
-                    --cp-success: #1F7A53;
-                    --cp-success-soft: #E7F3ED;
+                    --cp-ink: var(--c-ink);
+                    --cp-ink-soft: var(--c-ink-2);
+                    --cp-canvas: var(--c-sunken);
+                    --cp-panel: var(--c-surface);
+                    --cp-line: var(--c-line);
+                    --cp-accent: var(--c-jade);
+                    --cp-accent-soft: var(--c-jade-soft);
+                    --cp-gold: var(--c-saffron);
+                    --cp-gold-soft: var(--c-saffron-soft);
+                    --cp-danger: var(--c-rose);
+                    --cp-danger-soft: var(--c-rose-soft);
+                    --cp-success: var(--c-green);
+                    --cp-success-soft: var(--c-green-soft);
 
-                    --cp-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
-                    --cp-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-                    --cp-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+                    --cp-serif: var(--font-serif);
+                    --cp-sans: var(--font-sans);
+                    --cp-mono: var(--font-mono);
 
-                    background: var(--cp-canvas);
                     font-family: var(--cp-sans);
                     color: var(--cp-ink);
-                    padding: 32px 24px 80px;
+                    padding: 0 0 40px;
+                    min-width: 0;
                 }
 
-                @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
                 @media (prefers-reduced-motion: reduce) {
-                    .cp-root * { transition: none !important; animation: none !important; }
+                    .cp-root * { transition: none !important; }
                 }
 
                 /* ── Letterhead ─────────────────────────────────────────── */
                 .cp-letterhead {
                     max-width: 1080px;
-                    margin: 0 auto 28px;
+                    margin: 0 auto 24px;
                     display: flex;
                     align-items: flex-end;
                     justify-content: space-between;
-                    gap: 24px;
+                    gap: 16px 24px;
                     border-bottom: 1px solid var(--cp-line);
-                    padding-bottom: 24px;
+                    padding-bottom: 20px;
                 }
 
+                .cp-letterhead > div:first-child { min-width: 0; }
+
                 .cp-eyebrow {
-                    font-family: var(--cp-mono);
-                    font-size: 11px;
-                    letter-spacing: 0.18em;
-                    text-transform: uppercase;
-                    color: var(--cp-gold);
-                    margin-bottom: 10px;
+                    font-size: .8rem;
+                    font-weight: 600;
+                    color: var(--cp-accent);
+                    margin-bottom: 6px;
                 }
 
                 .cp-title {
                     font-family: var(--cp-serif);
-                    font-size: 34px;
-                    font-weight: 500;
+                    font-size: clamp(1.6rem, 3vw, 2.1rem);
+                    font-weight: 400;
+                    line-height: 1.15;
                     letter-spacing: -0.01em;
-                    margin: 0 0 6px;
+                    color: var(--cp-ink);
+                    margin: 0 0 4px;
                 }
 
                 .cp-subtitle {
-                    font-size: 14px;
+                    font-size: .9rem;
                     color: var(--cp-ink-soft);
                     margin: 0;
+                    max-width: 60ch;
                 }
 
                 .cp-seal {
                     flex-shrink: 0;
-                    width: 84px;
-                    height: 84px;
+                    width: 76px;
+                    height: 76px;
                     border-radius: 50%;
                     border: 1.5px dashed var(--cp-gold);
                     display: flex;
@@ -683,7 +694,6 @@ export default function CompanyProfile() {
                     align-items: center;
                     justify-content: center;
                     gap: 2px;
-                    transform: rotate(-6deg);
                     background: var(--cp-gold-soft);
                     color: var(--cp-gold);
                 }
@@ -695,11 +705,8 @@ export default function CompanyProfile() {
                 }
 
                 .cp-seal-text {
-                    font-family: var(--cp-mono);
-                    font-size: 9.5px;
-                    letter-spacing: 0.1em;
-                    text-transform: uppercase;
-                    font-weight: 500;
+                    font-size: .72rem;
+                    font-weight: 600;
                 }
 
                 /* ── Layout: rail + form ─────────────────────────────────── */
@@ -707,14 +714,14 @@ export default function CompanyProfile() {
                     max-width: 1080px;
                     margin: 0 auto;
                     display: grid;
-                    grid-template-columns: 220px 1fr;
-                    gap: 40px;
+                    grid-template-columns: 210px minmax(0, 1fr);
+                    gap: 32px;
                     align-items: start;
                 }
 
                 .cp-rail {
                     position: sticky;
-                    top: 24px;
+                    top: calc(var(--topbar-h) + 16px);
                     display: flex;
                     flex-direction: column;
                     gap: 2px;
@@ -724,80 +731,82 @@ export default function CompanyProfile() {
                     display: flex;
                     align-items: baseline;
                     gap: 10px;
-                    padding: 10px 12px;
-                    border-radius: 8px;
+                    padding: 9px 12px;
+                    border-radius: var(--r-sm);
                     text-decoration: none;
                     color: var(--cp-ink-soft);
-                    font-size: 13.5px;
-                    border-left: 2px solid transparent;
-                    transition: background 0.15s ease, color 0.15s ease;
+                    font-size: .88rem;
+                    font-weight: 500;
+                    transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
                 }
 
                 .cp-rail a:hover {
-                    background: var(--cp-panel);
+                    background: var(--c-hover);
                     color: var(--cp-ink);
                 }
 
                 .cp-rail a.cp-rail-active {
                     color: var(--cp-accent);
                     background: var(--cp-accent-soft);
-                    border-left-color: var(--cp-accent);
-                    font-weight: 500;
+                    font-weight: 600;
                 }
 
                 .cp-rail-num {
-                    font-family: var(--cp-mono);
-                    font-size: 11px;
-                    opacity: 0.6;
+                    font-size: .75rem;
+                    font-variant-numeric: tabular-nums;
+                    color: var(--c-ink-3);
                 }
+
+                .cp-rail a.cp-rail-active .cp-rail-num { color: inherit; }
 
                 /* ── Form panel ──────────────────────────────────────────── */
                 .cp-panel {
                     background: var(--cp-panel);
                     border: 1px solid var(--cp-line);
-                    border-radius: 14px;
-                    padding: 8px 32px 32px;
+                    border-radius: var(--r-lg);
+                    padding: 4px clamp(18px, 3vw, 28px) clamp(18px, 3vw, 28px);
+                    min-width: 0;
                 }
 
                 .cp-clause {
-                    padding-top: 32px;
-                    scroll-margin-top: 24px;
+                    padding-top: 24px;
+                    padding-bottom: 4px;
+                    scroll-margin-top: calc(var(--topbar-h) + 16px);
                 }
 
                 .cp-clause + .cp-clause {
                     border-top: 1px solid var(--cp-line);
+                    margin-top: 20px;
                 }
 
                 .cp-clause-heading {
                     display: flex;
                     align-items: baseline;
                     gap: 10px;
-                    margin: 0 0 18px;
+                    margin: 0 0 16px;
                 }
 
-                .cp-clause-heading .cp-rail-num {
-                    color: var(--cp-gold);
-                    opacity: 1;
-                }
+                .cp-clause-heading .cp-rail-num { color: var(--cp-accent); }
 
                 .cp-clause-heading h3 {
-                    font-family: var(--cp-serif);
-                    font-size: 19px;
-                    font-weight: 500;
+                    font-family: var(--cp-sans);
+                    font-size: 1.05rem;
+                    font-weight: 600;
+                    color: var(--cp-ink);
                     margin: 0;
                 }
 
                 .cp-fields {
                     display: grid;
-                    grid-template-columns: repeat(2, 1fr);
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
                     gap: 16px 20px;
                 }
 
-                .cp-field { display: flex; flex-direction: column; gap: 6px; }
+                .cp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
                 .cp-field label {
-                    font-size: 12.5px;
-                    font-weight: 500;
+                    font-size: .8rem;
+                    font-weight: 600;
                     color: var(--cp-ink-soft);
                 }
 
@@ -805,43 +814,54 @@ export default function CompanyProfile() {
 
                 .cp-field input,
                 .cp-field select {
+                    width: 100%;
+                    min-width: 0;
+                    height: 42px;
                     font-family: var(--cp-sans);
-                    font-size: 14px;
-                    padding: 10px 12px;
+                    font-size: .92rem;
+                    padding: 0 12px;
                     border: 1px solid var(--cp-line);
-                    border-radius: 8px;
-                    background: var(--cp-canvas);
+                    border-radius: var(--r-sm);
+                    background-color: var(--cp-panel);
                     color: var(--cp-ink);
-                    transition: border-color 0.15s ease, background 0.15s ease;
+                    outline: none;
+                    transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
                 }
 
-                .cp-field--code input { font-family: var(--cp-mono); letter-spacing: 0.02em; }
+                .cp-field input:hover,
+                .cp-field select:hover { border-color: var(--c-line-strong); }
 
-                .cp-field input:focus-visible,
-                .cp-field select:focus-visible {
-                    outline: 2px solid var(--cp-accent);
-                    outline-offset: 1px;
-                    background: var(--cp-panel);
+                .cp-field input::placeholder { color: var(--c-ink-3); }
+
+                .cp-field--code input { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+                .cp-field input:focus,
+                .cp-field select:focus {
                     border-color: var(--cp-accent);
+                    box-shadow: 0 0 0 3px var(--c-jade-ring);
                 }
 
-                .cp-field input.cp-input-error { border-color: var(--cp-danger); background: var(--cp-danger-soft); }
+                .cp-field input.cp-input-error { border-color: var(--cp-danger); }
+                .cp-field input.cp-input-error:focus {
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-danger) 22%, transparent);
+                }
 
-                .cp-error { color: var(--cp-danger); font-size: 11.5px; }
+                .cp-error { color: var(--cp-danger); font-size: .78rem; font-weight: 500; }
 
                 /* ── Logo dropzone ───────────────────────────────────────── */
                 .cp-logo-row {
                     display: flex;
                     align-items: center;
-                    gap: 20px;
-                    margin-bottom: 22px;
+                    flex-wrap: wrap;
+                    gap: 16px 20px;
+                    margin-bottom: 20px;
                 }
 
                 .cp-dropzone {
-                    width: 96px;
-                    height: 96px;
-                    border-radius: 12px;
-                    border: 1.5px dashed var(--cp-line);
+                    width: 88px;
+                    height: 88px;
+                    border-radius: var(--r-md);
+                    border: 1.5px dashed var(--c-line-strong);
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -850,7 +870,7 @@ export default function CompanyProfile() {
                     background: var(--cp-canvas);
                     color: var(--cp-ink-soft);
                     cursor: pointer;
-                    transition: border-color 0.15s ease, background 0.15s ease;
+                    transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
                 }
 
                 .cp-dropzone:hover,
@@ -860,12 +880,14 @@ export default function CompanyProfile() {
                     color: var(--cp-accent);
                 }
 
+                .cp-dropzone:focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 2px; }
+
                 .cp-dropzone img { width: 100%; height: 100%; object-fit: cover; }
 
                 .cp-dropzone input { display: none; }
 
-                .cp-logo-copy { font-size: 12.5px; color: var(--cp-ink-soft); line-height: 1.5; }
-                .cp-logo-copy strong { color: var(--cp-ink); font-weight: 500; }
+                .cp-logo-copy { font-size: .82rem; color: var(--cp-ink-soft); line-height: 1.5; min-width: 0; flex: 1 1 200px; }
+                .cp-logo-copy strong { color: var(--cp-ink); font-weight: 600; }
 
                 /* ── Status switch ───────────────────────────────────────── */
                 .cp-switch-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
@@ -873,59 +895,105 @@ export default function CompanyProfile() {
                 .cp-switch-row label {
                     display: flex;
                     align-items: center;
-                    gap: 8px;
-                    font-size: 13.5px;
-                    color: var(--cp-ink-soft);
+                    gap: 10px;
+                    font-size: .9rem;
+                    font-weight: 500;
+                    color: var(--cp-ink);
                     cursor: pointer;
+                }
+
+                .cp-switch-row input[type="checkbox"] {
+                    appearance: none;
+                    -webkit-appearance: none;
+                    position: relative;
+                    width: 18px;
+                    height: 18px;
+                    margin: 0;
+                    border: 1.5px solid var(--c-line-strong);
+                    border-radius: var(--r-xs);
+                    background: var(--cp-panel);
+                    cursor: pointer;
+                }
+
+                .cp-switch-row input[type="checkbox"]:checked {
+                    background: var(--cp-accent);
+                    border-color: var(--cp-accent);
+                }
+
+                .cp-switch-row input[type="checkbox"]:checked::after {
+                    content: "";
+                    position: absolute;
+                    left: 5px;
+                    top: 1.5px;
+                    width: 5px;
+                    height: 10px;
+                    border: solid var(--c-on-accent);
+                    border-width: 0 2px 2px 0;
+                    transform: rotate(45deg);
+                }
+
+                .cp-switch-row input[type="checkbox"]:focus-visible {
+                    outline: none;
+                    box-shadow: 0 0 0 3px var(--c-jade-ring);
                 }
 
                 /* ── Actions ─────────────────────────────────────────────── */
                 .cp-actions {
                     display: flex;
+                    flex-wrap: wrap;
                     justify-content: flex-end;
                     gap: 10px;
-                    margin-top: 28px;
-                    padding-top: 20px;
+                    margin-top: 24px;
+                    padding-top: 18px;
                     border-top: 1px solid var(--cp-line);
                 }
 
                 .cp-btn {
                     font-family: var(--cp-sans);
-                    font-size: 13.5px;
-                    font-weight: 500;
+                    font-size: .9rem;
+                    font-weight: 600;
                     display: inline-flex;
                     align-items: center;
+                    justify-content: center;
                     gap: 8px;
+                    min-height: 42px;
                     padding: 10px 18px;
-                    border-radius: 8px;
+                    border-radius: var(--r-sm);
                     border: 1px solid transparent;
                     cursor: pointer;
-                    transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+                    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
                 }
 
-                .cp-btn:active { transform: translateY(1px); }
+                .cp-btn:focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 2px; }
 
                 .cp-btn--ghost {
-                    background: var(--cp-panel);
-                    border-color: var(--cp-line);
-                    color: var(--cp-ink-soft);
+                    background: transparent;
+                    border-color: var(--c-line-strong);
+                    color: var(--cp-ink);
                 }
 
-                .cp-btn--ghost:hover { border-color: var(--cp-ink-soft); color: var(--cp-ink); }
+                .cp-btn--ghost:hover { background: var(--c-hover); }
 
                 .cp-btn--primary {
                     background: var(--cp-accent);
-                    color: #fff;
-                    box-shadow: 0 1px 2px rgba(20,22,43,0.15);
+                    border-color: var(--cp-accent);
+                    color: var(--c-on-accent);
                 }
 
-                .cp-btn--primary:hover { box-shadow: 0 4px 14px rgba(46,42,107,0.28); }
+                .cp-btn--primary:hover:not(:disabled) {
+                    background: var(--c-jade-strong);
+                    border-color: var(--c-jade-strong);
+                }
 
                 .cp-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
                 .cp-spin { animation: cp-spin 0.8s linear infinite; }
 
                 @keyframes cp-spin { to { transform: rotate(360deg); } }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .cp-root .cp-spin { animation: cp-spin 1.6s linear infinite !important; }
+                }
 
                 /* ── Loading / toast ─────────────────────────────────────── */
                 .cp-loading {
@@ -935,39 +1003,66 @@ export default function CompanyProfile() {
                     justify-content: center;
                     padding: 80px 0;
                     color: var(--cp-ink-soft);
-                    font-size: 14px;
+                    font-size: .9rem;
                 }
 
                 .cp-toast {
                     position: fixed;
-                    top: 20px;
-                    right: 20px;
-                    z-index: 50;
+                    top: calc(var(--topbar-h) + 12px);
+                    right: 16px;
+                    z-index: 1000;
                     display: flex;
                     align-items: center;
                     gap: 10px;
+                    max-width: min(420px, calc(100vw - 32px));
                     padding: 12px 14px;
-                    border-radius: 10px;
-                    font-size: 13.5px;
-                    box-shadow: 0 8px 24px rgba(20,22,43,0.15);
+                    border-radius: var(--r-md);
+                    border: 1px solid var(--cp-line);
+                    background: var(--cp-panel);
+                    color: var(--cp-ink);
+                    font-size: .88rem;
+                    box-shadow: var(--shadow-float);
                 }
 
-                .cp-toast--success { background: var(--cp-success-soft); color: var(--cp-success); }
-                .cp-toast--error { background: var(--cp-danger-soft); color: var(--cp-danger); }
-                .cp-toast button { background: none; border: none; color: inherit; cursor: pointer; margin-left: 4px; }
+                .cp-toast--success > svg { color: var(--cp-success); flex-shrink: 0; }
+                .cp-toast--error { border-color: color-mix(in srgb, var(--cp-danger) 35%, var(--cp-line)); }
+                .cp-toast--error > svg { color: var(--cp-danger); flex-shrink: 0; }
+                .cp-toast button {
+                    display: inline-flex; align-items: center; justify-content: center;
+                    width: 24px; height: 24px; padding: 0; margin-left: 4px;
+                    background: none; border: none; border-radius: var(--r-xs);
+                    color: var(--c-ink-3); cursor: pointer;
+                }
+                .cp-toast button:hover { background: var(--c-hover); color: var(--cp-ink); }
 
                 /* ── History (kept hidden by parent, styled for later use) ─ */
-                .cp-history { max-width: 1080px; margin: 32px auto 0; }
-                .cp-pagination { display: flex; align-items: center; gap: 12px; justify-content: flex-end; margin-top: 12px; font-size: 13px; }
+                .cp-history { max-width: 1080px; margin: 32px auto 0; overflow-x: auto; }
+                .cp-history h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 12px; }
+                .cp-history table {
+                    width: 100%; min-width: 640px; border-collapse: collapse; font-size: .88rem;
+                    background: var(--cp-panel); border: 1px solid var(--cp-line);
+                }
+                .cp-history th {
+                    text-align: left; background: var(--c-sunken); color: var(--cp-ink-soft);
+                    font-size: .78rem; font-weight: 600; padding: 10px 14px;
+                    border-bottom: 1px solid var(--cp-line);
+                }
+                .cp-history td {
+                    padding: 11px 14px; border-bottom: 1px solid var(--cp-line);
+                    font-variant-numeric: tabular-nums;
+                }
+                .cp-history tbody tr:hover { background: var(--c-hover); }
+                .cp-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: flex-end; margin-top: 12px; font-size: .82rem; color: var(--cp-ink-soft); }
                 .cp-pagination button {
                     display: inline-flex; align-items: center; gap: 4px;
-                    padding: 6px 10px; border-radius: 6px; border: 1px solid var(--cp-line);
-                    background: var(--cp-panel); cursor: pointer; font-size: 12.5px;
+                    padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--c-line-strong);
+                    background: transparent; color: var(--cp-ink); cursor: pointer; font-size: .82rem; font-weight: 600;
                 }
+                .cp-pagination button:hover:not(:disabled) { background: var(--c-hover); }
                 .cp-pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
 
                 @media (max-width: 860px) {
-                    .cp-layout { grid-template-columns: 1fr; }
+                    .cp-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
                     .cp-rail {
                         position: static;
                         flex-direction: row;
@@ -975,9 +1070,14 @@ export default function CompanyProfile() {
                         gap: 6px;
                         padding-bottom: 4px;
                     }
-                    .cp-rail a { flex-shrink: 0; }
-                    .cp-fields { grid-template-columns: 1fr; }
+                    .cp-rail a { flex-shrink: 0; white-space: nowrap; }
+                }
+
+                @media (max-width: 640px) {
+                    .cp-fields { grid-template-columns: minmax(0, 1fr); }
                     .cp-letterhead { flex-direction: column; align-items: flex-start; }
+                    .cp-actions > .cp-btn { flex: 1 1 140px; }
+                    .cp-toast { left: 16px; right: 16px; max-width: none; }
                 }
 
             `}</style>

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import axios from "axios";
 import API_BASE_URL from "../context/Apiconfig"; // ← single source of truth
+import { toPaged } from "../services/paging";
 
 const ApiService = createContext();
 export const useAuth = () => useContext(ApiService);
@@ -12,10 +13,15 @@ export const AuthProvider = ({ children }) => {
       : null
   );
 
+  // Profile photo for the navbar / sidebar. Kept in memory only: photos are
+  // stored as data URLs and can be several MB, too big for localStorage.
+  const [avatarUrl, setAvatarUrl] = useState(null);
+
   const logoutRef = useRef(null);
 
   const clearSession = () => {
     setUser(null);
+    setAvatarUrl(null);
     ["user", "token", "tenantId", "role"].forEach((k) => localStorage.removeItem(k));
   };
 
@@ -60,7 +66,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     logoutRef.current = logout;
-  }, [logout]);
+  }); // runs every render, same as the previous [logout] deps (logout is recreated each render)
 
   // ── AUTH ───────────────────────────────────────────────────────────────────
 
@@ -144,6 +150,7 @@ export const AuthProvider = ({ children }) => {
           },
         }
       );
+      if (data?.profileUrl) setAvatarUrl(data.profileUrl);
       return { success: true, data };
     } catch (err) {
       return { success: false, message: err.response?.data?.message ?? "Failed to upload image." };
@@ -732,31 +739,57 @@ export const AuthProvider = ({ children }) => {
   };
   // ────────────────────────────────────────────────────────────────────────
 
-  // ================= GET USERS (by tenant) =================
-  const getUsers = async (tenantId) => {
+  // ================= GET USERS (paged, by tenant) =================
+  // getUsers({ pageNumber, pageSize, search, roleId, isActive, tenantId })
+  //   → { success, data: rows[], paging: { pageNumber, pageSize, totalRecords, totalPages } }
+  // SuperAdmin hits /users (tenantId = optional filter); everyone else /users/{tenantId}.
+  const getUsers = async (options = {}) => {
     try {
-      console.log("tenantId called", tenantId);
+      // Back-compat: getUsers(tenantId)
+      const opts = options && typeof options === "object" ? options : { tenantId: options };
+      const { pageNumber = 1, pageSize = 20, search, roleId, isActive, tenantId } = opts;
 
       const token = localStorage.getItem("token");
       const storedUser = JSON.parse(localStorage.getItem("user"));
       const isSuperAdmin = storedUser?.role === "1"; // match however you store role
 
       const resolvedTenantId = tenantId ?? localStorage.getItem("tenantId");
-      console.log("resolvedTenantId called", resolvedTenantId);
-
-      const url = isSuperAdmin
-        ? `${API_BASE_URL}/LoginResistarion/users`
-        : `${API_BASE_URL}/LoginResistarion/users/${resolvedTenantId}`;
 
       if (!isSuperAdmin && !resolvedTenantId) {
         return { success: false, message: "Tenant ID is missing." };
       }
 
+      const url = isSuperAdmin
+        ? `${API_BASE_URL}/LoginResistarion/users`
+        : `${API_BASE_URL}/LoginResistarion/users/${resolvedTenantId}`;
+
+      const params = Object.fromEntries(
+        Object.entries({
+          pageNumber,
+          pageSize,
+          search: typeof search === "string" ? search.trim() : search,
+          roleId,
+          isActive,
+          tenantId: isSuperAdmin ? tenantId : undefined,
+        }).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+      );
+
       const { data } = await axios.get(url, {
+        params,
         headers: { Authorization: `Bearer ${token}` }
       });
-      console.log("getUsers called", data);
-      return { success: true, data };
+
+      const paged = toPaged(data, { pageNumber, pageSize });
+      return {
+        success: true,
+        data: paged.data,
+        paging: {
+          pageNumber: paged.pageNumber,
+          pageSize: paged.pageSize,
+          totalRecords: paged.totalRecords,
+          totalPages: paged.totalPages,
+        },
+      };
 
     } catch (err) {
       return {
@@ -1382,436 +1415,75 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const getEmployees = async (params) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployees`,
-        params,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+  // ── EMPLOYEE MASTER ───────────────────────────────────────────────────────
+  const authConfig = () => ({
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
 
-      return { success: true, data };
-    } catch (err) {
-      console.log("GetEmployees error", err);
-      return { success: false, message: err.response?.data?.message ?? "Failed to get employees." };
-    }
-  };
-  const createEmployee = async (payload) => {
+  const apiCall = async (request, fallbackMessage) => {
     try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployee`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const { data } = await request();
       return { success: true, data };
     } catch (err) {
-      console.log(err.response);
-      console.log(err.response?.data);
-      console.log(err.response?.data?.errors);
-      return { success: false, message: err.response?.data?.message ?? "Failed to create attendance rule." };
+      return { success: false, message: err.response?.data?.message ?? fallbackMessage };
     }
   };
 
+  const clean = (obj) =>
+    Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== "" && v != null));
 
-  const updateEmployee = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployee`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update employee." };
-    }
-  };
-  //address
-  const getEmployeeAddresses = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeAddresses/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get addresses." };
-    }
-  };
+  const getEmployees = ({ page = 1, pageSize = 10, search = "", department = "", year = "", employeeId = "" } = {}) =>
+    apiCall(
+      () =>
+        axios.get(`${API_BASE_URL}/Employee/get-all`, {
+          params: clean({ page, pageSize, search, departmentId: department, joiningYear: year, employeeId }),
+          ...authConfig(),
+        }),
+      "Failed to fetch employees."
+    );
 
-  const createEmployeeAddress = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeAddress`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create address." };
-    }
-  };
+  const createEmployee = (payload) =>
+    apiCall(() => axios.post(`${API_BASE_URL}/Employee/create`, payload, authConfig()), "Failed to create employee.");
 
-  const updateEmployeeAddress = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeAddress`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update address." };
-    }
-  };
+  const updateEmployee = (payload) =>
+    apiCall(() => axios.put(`${API_BASE_URL}/Employee/update`, payload, authConfig()), "Failed to update employee.");
 
-  const deleteEmployeeAddress = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeAddress/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete address." };
-    }
-  };
+  // One factory for all 7 child tables (list / create / update / remove)
+  const makeSectionApi = (route, label) => ({
+    list: (employeeId) =>
+      apiCall(() => axios.get(`${API_BASE_URL}/${route}/get-by-employee/${employeeId}`, authConfig()), `Failed to fetch ${label}.`),
+    create: (payload) =>
+      apiCall(() => axios.post(`${API_BASE_URL}/${route}/create`, payload, authConfig()), `Failed to create ${label}.`),
+    update: (payload) =>
+      apiCall(() => axios.put(`${API_BASE_URL}/${route}/update`, payload, authConfig()), `Failed to update ${label}.`),
+    remove: (id) =>
+      apiCall(() => axios.delete(`${API_BASE_URL}/${route}/delete/${id}`, authConfig()), `Failed to delete ${label}.`),
+  });
 
-  //Bank
-  const getEmployeeBankDetails = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeBankDetails/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get bank details." };
-    }
+  const employeeSectionApis = {
+    address: makeSectionApi("EmployeeAddress", "address"),
+    bank: makeSectionApi("EmployeeBank", "bank details"),
+    emergency: makeSectionApi("EmployeeEmergencyContact", "emergency contact"),
+    education: makeSectionApi("EmployeeEducation", "education"),
+    experience: makeSectionApi("EmployeeExperience", "experience"),
+    document: makeSectionApi("EmployeeDocument", "document"),
+    asset: makeSectionApi("EmployeeAsset", "asset"),
   };
+  // Load the signed-in user's profile photo once per session.
+  useEffect(() => {
+    if (!user?.userId || !localStorage.getItem("token")) return undefined;
+    let cancelled = false;
+    getUserById(user.userId).then((res) => {
+      if (!cancelled && res?.success) setAvatarUrl(res.data?.ProfileUrl || res.data?.profileUrl || null);
+    });
+    return () => { cancelled = true; };
+  }, [user?.userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const createEmployeeBankDetail = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeBankDetail`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create bank detail." };
-    }
-  };
-
-  const updateEmployeeBankDetail = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeBankDetail`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update bank detail." };
-    }
-  };
-
-  const deleteEmployeeBankDetail = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeBankDetail/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete bank detail." };
-    }
-  };
-  //Emergency Contact
-  const getEmployeeEmergencyContacts = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeEmergencyContacts/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get emergency contacts." };
-    }
-  };
-
-  const createEmployeeEmergencyContact = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeEmergencyContact`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create emergency contact." };
-    }
-  };
-
-  const updateEmployeeEmergencyContact = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeEmergencyContact`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update emergency contact." };
-    }
-  };
-
-  const deleteEmployeeEmergencyContact = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeEmergencyContact/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete emergency contact." };
-    }
-  };
-  //Education
-  const getEmployeeEducation = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeEducation/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get education details." };
-    }
-  };
-
-  const createEmployeeEducation = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeEducation`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create education." };
-    }
-  };
-
-  const updateEmployeeEducation = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeEducation`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update education." };
-    }
-  };
-
-  const deleteEmployeeEducation = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeEducation/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete education." };
-    }
-  };
-  //Experience
-  const getEmployeeExperience = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeExperience/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get experience." };
-    }
-  };
-
-  const createEmployeeExperience = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeExperience`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create experience." };
-    }
-  };
-
-  const updateEmployeeExperience = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeExperience`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update experience." };
-    }
-  };
-
-  const deleteEmployeeExperience = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeExperience/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete experience." };
-    }
-  };
-  //Documents
-  const getEmployeeDocuments = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeDocuments/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get documents." };
-    }
-  };
-
-  const createEmployeeDocument = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeDocument`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create document." };
-    }
-  };
-
-  const updateEmployeeDocument = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeDocument`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update document." };
-    }
-  };
-
-  const deleteEmployeeDocument = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeDocument/${id}`,
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete document." };
-    }
-  };
-  //Assets
-  const getEmployeeAssets = async (employeeId) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.get(
-        `${API_BASE_URL}/EmployeeMaster/GetEmployeeAssets/${employeeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to get assets." };
-    }
-  };
-
-  const createEmployeeAsset = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.post(
-        `${API_BASE_URL}/EmployeeMaster/CreateEmployeeAsset`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to create asset." };
-    }
-  };
-
-  const updateEmployeeAsset = async (payload) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.put(
-        `${API_BASE_URL}/EmployeeMaster/UpdateEmployeeAsset`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update asset." };
-    }
-  };
-
-  const deleteEmployeeAsset = async (id) => {
-    try {
-      const token = localStorage.getItem("token");
-      const { data } = await axios.delete(
-        `${API_BASE_URL}/EmployeeMaster/DeleteEmployeeAsset/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      return { success: true, data };
-    } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to delete asset." };
-    }
-  };
   return (
     <ApiService.Provider
       value={{
         user,
+        avatarUrl,
         login,
         logout,
 
@@ -1903,47 +1575,10 @@ export const AuthProvider = ({ children }) => {
         createSalaryComponent,
         updateSalaryComponent,
 
-
-
         getEmployees,
         createEmployee,
         updateEmployee,
-
-        getEmployeeAddresses,
-        createEmployeeAddress,
-        updateEmployeeAddress,
-        deleteEmployeeAddress,
-
-        getEmployeeBankDetails,
-        createEmployeeBankDetail,
-        updateEmployeeBankDetail,
-        deleteEmployeeBankDetail,
-
-        getEmployeeEmergencyContacts,
-        createEmployeeEmergencyContact,
-        updateEmployeeEmergencyContact,
-        deleteEmployeeEmergencyContact,
-
-        getEmployeeEducation,
-        createEmployeeEducation,
-        updateEmployeeEducation,
-        deleteEmployeeEducation,
-
-        getEmployeeExperience,
-        createEmployeeExperience,
-        updateEmployeeExperience,
-        deleteEmployeeExperience,
-
-        getEmployeeDocuments,
-        createEmployeeDocument,
-        updateEmployeeDocument,
-        deleteEmployeeDocument,
-
-        getEmployeeAssets,
-        createEmployeeAsset,
-        updateEmployeeAsset,
-        deleteEmployeeAsset
-
+        employeeSectionApis,
       }}
     >
       {children}
@@ -1998,6 +1633,8 @@ export const useMenus = () => {
     }
   };
 
+
+
   useEffect(() => {
     fetchMenus();
 
@@ -2008,7 +1645,7 @@ export const useMenus = () => {
     const handleRefresh = () => fetchMenus();
     window.addEventListener("menus:refresh", handleRefresh);
     return () => window.removeEventListener("menus:refresh", handleRefresh);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Exposed so any consumer can force a refetch directly too (e.g. a
   // manual "Refresh" button), not just via the event.

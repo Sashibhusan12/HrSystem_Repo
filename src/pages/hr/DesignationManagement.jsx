@@ -35,6 +35,13 @@ const INITIAL_FORM = {
 
 
 function Toast({ type, message, onClose }) {
+    // auto-dismiss after 4s
+    useEffect(() => {
+        if (!message) return undefined;
+        const t = setTimeout(() => onClose && onClose(), 4000);
+        return () => clearTimeout(t);
+    }, [message]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
 
     if (!message) return null;
@@ -531,7 +538,7 @@ export default function DesignationManagement() {
 
 
 
-        <div className="">
+        <div className="tenant-root">
 
 
 
@@ -632,7 +639,7 @@ export default function DesignationManagement() {
                     <div className="tenant-card">
 
 
-                        <table>
+                        <div className="tenant-table-wrap"><table>
 
 
                             <thead>
@@ -783,14 +790,14 @@ export default function DesignationManagement() {
                             </tbody>
 
 
-                        </table>
+                        </table></div>
 
 
                         {
 
                             listLoading &&
 
-                            <div style={{ padding: "12px 4px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#666" }}>
+                            <div style={{ padding: "12px 16px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c-ink-2)" }}>
 
                                 <Loader2 className="spin" size={16} />
 
@@ -805,7 +812,7 @@ export default function DesignationManagement() {
 
                             !listLoading && designations.length === 0 &&
 
-                            <div style={{ padding: "24px 4px", textAlign: "center", fontSize: 13, color: "#888" }}>
+                            <div style={{ padding: "24px 16px", textAlign: "center", fontSize: 13, color: "var(--c-ink-3)" }}>
 
                                 No designations found
 
@@ -830,14 +837,14 @@ export default function DesignationManagement() {
 
                                 paddingTop: 12,
 
-                                borderTop: "1px solid #eee"
+                                borderTop: "1px solid var(--c-line)"
 
                             }}
 
                         >
 
 
-                            <span style={{ fontSize: 13, color: "#666" }}>
+                            <span style={{ fontSize: 13, color: "var(--c-ink-2)" }}>
 
                                 Page {page} of {totalPages}
 
