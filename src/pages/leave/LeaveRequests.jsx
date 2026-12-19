@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { Check, X, Ban, Plus, Download } from "lucide-react";
 import { leaveApi } from "../../services/hrmsApi";
 import { fetchAllPages, toPaged } from "../../services/paging";
 import {
   Page, Card, Toolbar, Field, Input, Select, Button, Badge, DataTable, Pager, Tabs,
-  ConfirmModal, useApi, notifyError, notifySuccess, toOptions, formatDate, formatNumber, exportCsv,
+  ConfirmModal, useApi, notifyError, notifySuccess, toOptions, formatDate, formatNumber, exportCsv, isHrRole,
 } from "../../components/hrms";
 import useLookups from "./useLookups";
 import ApplyLeaveModal from "./ApplyLeaveModal";
@@ -29,7 +30,12 @@ export const leaveRange = (r) =>
     ? `${formatDate(r.fromDate)}${r.isHalfDay ? " (half)" : ""}`
     : `${formatDate(r.fromDate)} – ${formatDate(r.toDate)}`;
 
+/** Leave request emails go to HR and the manager together; managers decide in Team Approvals. */
 export default function LeaveRequests() {
+  return isHrRole() ? <AllRequests /> : <Navigate to="/app/ess/approvals" replace />;
+}
+
+function AllRequests() {
   const [status, setStatus] = useState("Pending");
   const [filters, setFilters] = useState({ leaveTypeId: "", departmentId: "", fromDate: "", toDate: "" });
   const [search, setSearch] = useState("");

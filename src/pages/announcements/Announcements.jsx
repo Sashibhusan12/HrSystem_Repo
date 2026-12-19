@@ -175,6 +175,11 @@ export default function Announcements() {
           </Field>
         </div>
         <Checkbox label="Pin to the top" checked={form.isPinned} onChange={set("isPinned")} />
+        <p className="hx-muted" style={{ fontSize: ".83rem", margin: ".75rem 0 0" }}>
+          {editing?.announcementId
+            ? "If it was already emailed, saving changes doesn't email the same people again."
+            : "People get a notification and an email when it goes live, unless your Admin has turned announcement emails off."}
+        </p>
       </Modal>
 
       <ConfirmModal
