@@ -9,7 +9,7 @@ import StepFooter from "./StepFooter";
 
 /* The multi-step "file" view: header + folder tabs + current step. */
 export default function EmployeeFormView({
-    form, errors, readOnly, loading, formLoading, masters, mastersLoading, employees, sectionApis,
+    form, errors, readOnly, loading, formLoading, masters, mastersLoading, employees, codeSuggestion, sectionApis,
     activeTab, unlockedStep, currentIndex, isLastStep,
     onSelectTab, onFieldChange,
     onSubmitPersonal, onCancel, onBack, onNext, onToast
@@ -49,6 +49,7 @@ export default function EmployeeFormView({
                     masters={masters}
                     mastersLoading={mastersLoading}
                     employees={employees}
+                    codeSuggestion={codeSuggestion}
                     onChange={onFieldChange}
                     onSubmit={onSubmitPersonal}
                     onCancel={onCancel}

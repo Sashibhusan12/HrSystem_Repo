@@ -34,7 +34,7 @@ function FileField({ field, value, onChange, error, formValues }) {
     };
 
     return (
-        <div style={{ gridColumn: field.span === 2 ? "span 2" : undefined }}>
+        <div style={{ gridColumn: field.span === 2 ? "1 / -1" : undefined }}>
             <Label required={field.required}>{field.label}</Label>
             <div className="flex items-center gap-2" style={{ flexWrap: "wrap" }}>
                 <label
@@ -103,7 +103,7 @@ export default function FieldInput({ field, value, onChange, error, formValues }
     const isDisabled = field.disabledIf ? field.disabledIf(formValues || {}) : false;
 
     return (
-        <div style={{ gridColumn: field.span === 2 ? "span 2" : undefined }}>
+        <div style={{ gridColumn: field.span === 2 ? "1 / -1" : undefined }}>
             <Label required={field.required}>{field.label}</Label>
             {field.type === "select" ? (
                 <select

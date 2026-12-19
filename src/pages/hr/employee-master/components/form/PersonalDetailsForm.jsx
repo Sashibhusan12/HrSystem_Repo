@@ -6,11 +6,12 @@ import { filterDepartments, filterDesignations, filterAttendanceRules } from "..
 import { TextField, SelectField } from "../ui/FormControls";
 import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
 import PhotoUpload from "./PhotoUpload";
+import CodeSuggestions from "./CodeSuggestions";
 
 const toOptions = (list) => list.map((x) => ({ id: x.id, name: x.name }));
 
 export default function PersonalDetailsForm({
-    form, errors, readOnly, loading, masters, mastersLoading, employees,
+    form, errors, readOnly, loading, masters, mastersLoading, employees, codeSuggestion,
     onChange, onSubmit, onCancel
 }) {
     const departments = useMemo(() => toOptions(filterDepartments(masters, form.BranchId)), [masters, form.BranchId]);
@@ -36,7 +37,15 @@ export default function PersonalDetailsForm({
         <form onSubmit={onSubmit} noValidate>
             <fieldset disabled={readOnly} style={{ border: "none", padding: 0, margin: 0 }}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <TextField label="Employee Code" required value={form.EmployeeCode} onChange={onChange("EmployeeCode")} error={errors.EmployeeCode} maxLength={20} placeholder="e.g. EMP0001" />
+                    <TextField label="Employee Code" required value={form.EmployeeCode} onChange={onChange("EmployeeCode")} error={errors.EmployeeCode} maxLength={20} placeholder="e.g. EMP0001">
+                        {!form.EmployeeId && !readOnly && (
+                            <CodeSuggestions
+                                suggestion={codeSuggestion}
+                                value={form.EmployeeCode}
+                                onPick={(code) => onChange("EmployeeCode")({ target: { value: code } })}
+                            />
+                        )}
+                    </TextField>
                     <SelectField label="Gender" value={form.Gender} onChange={onChange("Gender")} options={GENDER_OPTIONS} />
 
                     <TextField label="First Name" required value={form.FirstName} onChange={onChange("FirstName")} error={errors.FirstName} maxLength={100} />

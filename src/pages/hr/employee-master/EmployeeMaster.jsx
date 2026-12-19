@@ -48,6 +48,8 @@ export default function EmployeeMaster() {
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [formLoading, setFormLoading] = useState(false);
+    const [codeSuggestion, setCodeSuggestion] = useState(null); // { code, options, continuesSeries }
+    const codeSeq = useRef(0);
 
     /* ---------- data loading ---------- */
     const loadEmployees = async (pageToLoad = page, f = filters) => {
@@ -131,14 +133,27 @@ export default function EmployeeMaster() {
     };
 
     /* ---------- form handlers ---------- */
+    /* Suggest a code for a new employee. Never replaces something already typed.
+       If it fails, the code is simply typed by hand. */
+    const loadCodeSuggestion = async () => {
+        const seq = ++codeSeq.current;
+        const res = await api.suggestCode();
+        if (seq !== codeSeq.current || !res.success || !res.data?.code) return;
+        setCodeSuggestion(res.data);
+        setForm((prev) => (prev.EmployeeId || prev.EmployeeCode ? prev : { ...prev, EmployeeCode: res.data.code }));
+    };
+
     const openForm = async (nextMode, item) => {
         setErrors({});
         setActiveTab("personal");
         setMode(nextMode);
+        codeSeq.current++; // drop a suggestion still loading for an earlier form
+        setCodeSuggestion(null);
 
         if (!item) {
             setForm(INITIAL_EMPLOYEE_FORM);
             setUnlockedStep(0);
+            loadCodeSuggestion();
             return;
         }
 
@@ -195,20 +210,24 @@ export default function EmployeeMaster() {
 
         setSaving(true);
         const payload = buildEmployeePayload(form);
+        // Suggested code left as it is: let the server number it, in case someone else just took it.
+        if (!form.EmployeeId && codeSuggestion && payload.employeeCode === codeSuggestion.code) payload.employeeCode = null;
         const result = form.EmployeeId ? await api.updateEmployee(payload) : await api.createEmployee(payload);
         setSaving(false);
 
         if (!result.success) {
             showError(result.message || "Could not save employee");
+            if (!form.EmployeeId) loadCodeSuggestion();
             return;
         }
 
-        setToast({ type: "success", message: form.EmployeeId ? "Employee updated" : `Employee ${form.EmployeeCode} created` });
+        const savedCode = result.data?.employeeCode || form.EmployeeCode;
+        setToast({ type: "success", message: form.EmployeeId ? "Employee updated" : `Employee ${savedCode} created` });
         reloadEmployees();
 
         const empId = form.EmployeeId || extractNewEmployeeId(result.data);
         if (empId) {
-            setForm((prev) => ({ ...prev, EmployeeId: empId }));
+            setForm((prev) => ({ ...prev, EmployeeId: empId, EmployeeCode: savedCode }));
             setActiveTab("address");
             setUnlockedStep((prev) => Math.max(prev, 1));
         } else {
@@ -285,6 +304,7 @@ export default function EmployeeMaster() {
                         masters={masters}
                         mastersLoading={mastersLoading}
                         employees={activeEmployees}
+                        codeSuggestion={codeSuggestion}
                         sectionApis={realSectionApis}
                         activeTab={activeTab}
                         unlockedStep={unlockedStep}

@@ -94,6 +94,7 @@ export const realEmployeeApi = {
         if (res.success) res.data = unwrapEmployee(res.data);
         return res;
     },
+    suggestCode: () => call(() => employeeApi.suggestCode(), "Could not suggest an employee code."),
     createEmployee: (payload) => call(() => employeeApi.create(payload), "Could not create employee."),
     updateEmployee: (payload) => call(() => employeeApi.update(payload), "Could not update employee."),
     deleteEmployee: (employeeId) => call(() => employeeApi.remove(employeeId), "Could not delete employee."),

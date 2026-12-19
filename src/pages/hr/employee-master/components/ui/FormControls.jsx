@@ -8,7 +8,7 @@ import { T } from "../../constants/theme";
 
 const disabledStyle = { background: T.paper, color: T.inkSoft, cursor: "not-allowed" };
 
-export function TextField({ label, required, value, onChange, error, type = "text", disabled, placeholder, maxLength }) {
+export function TextField({ label, required, value, onChange, error, type = "text", disabled, placeholder, maxLength, children }) {
     return (
         <div>
             <Label required={required}>{label}</Label>
@@ -22,6 +22,7 @@ export function TextField({ label, required, value, onChange, error, type = "tex
                 style={{ ...inputStyle(error), ...(disabled ? disabledStyle : {}) }}
             />
             <FieldError>{error}</FieldError>
+            {children}
         </div>
     );
 }

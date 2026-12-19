@@ -12,7 +12,7 @@ export default function PhotoUpload({ form, readOnly, onChange, error }) {
     const src = form.PhotoPath && /^(https?:|\/)/i.test(form.PhotoPath) ? form.PhotoPath : "";
 
     return (
-        <div style={{ gridColumn: "span 2" }}>
+        <div style={{ gridColumn: "1 / -1" }}>
             <Label>Photo link</Label>
             <div className="flex items-center gap-3">
                 {src && !broken ? (
