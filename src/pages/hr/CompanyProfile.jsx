@@ -56,6 +56,13 @@ const INITIAL_FORM = {
 
 };
 
+// Longest value each field can store (HR_COMPANY columns; also checked by the API).
+const LIMITS = {
+    CompanyCode: 20, LegalCompanyName: 200, DisplayName: 150, Email: 150, Phone: 15, Website: 200,
+    GstNumber: 15, Pan: 10, Tan: 10, Cin: 21, PfNumber: 50, EsiNumber: 50,
+    RegisteredAddress: 500, CorporateAddress: 500, Country: 100, State: 100, City: 100, PinCode: 10
+};
+
 const PAGE_SIZE = 5;
 
 // Left-rail clauses. Numbered because the source spec genuinely defines
@@ -105,7 +112,7 @@ function Toast({ type, message, onClose }) {
 }
 
 
-function Field({ label, required, error, children }) {
+function Field({ label, required, error, hint, children }) {
 
     return (
 
@@ -118,7 +125,9 @@ function Field({ label, required, error, children }) {
 
             {children}
 
-            {error && <small className="cp-error">{error}</small>}
+            {error
+                ? <small className="cp-error" role="alert">{error}</small>
+                : hint && <small style={{ color: "var(--cp-ink-soft)" }}>{hint}</small>}
 
         </div>
 
@@ -447,6 +456,12 @@ export default function CompanyProfile() {
         if (form.Pan && form.Pan.trim().length !== 10)
             newErrors.Pan = "PAN must be 10 characters";
 
+        // Values filled in from the tenant record can be longer than this form allows.
+        Object.entries(LIMITS).forEach(([field, max]) => {
+            if (!newErrors[field] && (form[field] || "").length > max)
+                newErrors[field] = `Use at most ${max} characters`;
+        });
+
         setErrors(newErrors);
 
         return Object.keys(newErrors).length === 0;
@@ -474,6 +489,13 @@ export default function CompanyProfile() {
         e.preventDefault();
 
         if (!validateForm()) {
+            // The Save button is far below most fields, so take the user to the first problem.
+            setToast({ type: "error", message: "Please fix the highlighted fields" });
+            setTimeout(() => {
+                const first = document.querySelector(".cp-root .cp-input-error");
+                first?.scrollIntoView({ block: "center" });
+                first?.focus({ preventScroll: true });
+            }, 0);
             return;
         }
 
@@ -1198,10 +1220,11 @@ export default function CompanyProfile() {
 
                         <div className="cp-fields">
 
-                            <Field label="Company Code" required error={errors.CompanyCode}>
+                            <Field label="Company Code" required error={errors.CompanyCode} hint="A short code, up to 20 characters. Example: ORI">
                                 <div className="cp-field--code">
                                     <input
                                         value={form.CompanyCode || ""}
+                                        maxLength={LIMITS.CompanyCode}
                                         onChange={change("CompanyCode")}
                                         className={errors.CompanyCode ? "cp-input-error" : ""}
                                     />
@@ -1211,6 +1234,7 @@ export default function CompanyProfile() {
                             <Field label="Legal Company Name" required error={errors.LegalCompanyName}>
                                 <input
                                     value={form.LegalCompanyName || ""}
+                                    maxLength={LIMITS.LegalCompanyName}
                                     onChange={change("LegalCompanyName")}
                                     className={errors.LegalCompanyName ? "cp-input-error" : ""}
                                 />
@@ -1219,6 +1243,7 @@ export default function CompanyProfile() {
                             <Field label="Display Name" required error={errors.DisplayName}>
                                 <input
                                     value={form.DisplayName || ""}
+                                    maxLength={LIMITS.DisplayName}
                                     onChange={change("DisplayName")}
                                     className={errors.DisplayName ? "cp-input-error" : ""}
                                 />
@@ -1227,6 +1252,7 @@ export default function CompanyProfile() {
                             <Field label="Email" required error={errors.Email}>
                                 <input
                                     value={form.Email || ""}
+                                    maxLength={LIMITS.Email}
                                     onChange={change("Email")}
                                     className={errors.Email ? "cp-input-error" : ""}
                                 />
@@ -1235,6 +1261,7 @@ export default function CompanyProfile() {
                             <Field label="Phone" required error={errors.Phone}>
                                 <input
                                     value={form.Phone || ""}
+                                    maxLength={LIMITS.Phone}
                                     onChange={change("Phone")}
                                     className={errors.Phone ? "cp-input-error" : ""}
                                 />
@@ -1243,6 +1270,7 @@ export default function CompanyProfile() {
                             <Field label="Website" error={errors.Website}>
                                 <input
                                     value={form.Website || ""}
+                                    maxLength={LIMITS.Website}
                                     onChange={change("Website")}
                                     className={errors.Website ? "cp-input-error" : ""}
                                 />
@@ -1281,6 +1309,7 @@ export default function CompanyProfile() {
                                         <div className="cp-field--code">
                                             <input
                                                 value={form[field] || ""}
+                                                maxLength={LIMITS[field]}
                                                 onChange={change(field)}
                                                 className={errors[field] ? "cp-input-error" : ""}
                                             />
@@ -1320,9 +1349,11 @@ export default function CompanyProfile() {
                                     ["PinCode", "PIN Code"]
                                 ].map(([field, label]) => (
 
-                                    <Field key={field} label={label}>
+                                    <Field key={field} label={label} error={errors[field]}>
                                         <input
                                             value={form[field] || ""}
+                                            maxLength={LIMITS[field]}
+                                            className={errors[field] ? "cp-input-error" : ""}
                                             onChange={change(field)}
                                         />
                                     </Field>

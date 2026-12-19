@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import axios from "axios";
 import API_BASE_URL from "../context/Apiconfig"; // ← single source of truth
 import { toPaged } from "../services/paging";
+import { errorMessage } from "../services/http";
 
 const ApiService = createContext();
 export const useAuth = () => useContext(ApiService);
@@ -905,7 +906,7 @@ export const AuthProvider = ({ children }) => {
       );
       return { success: true, data };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to save company profile." };
+      return { success: false, message: errorMessage(err, "Failed to save company profile.") };
     }
   };
 
@@ -919,7 +920,7 @@ export const AuthProvider = ({ children }) => {
       );
       return { success: true, data };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Failed to update company profile." };
+      return { success: false, message: errorMessage(err, "Failed to update company profile.") };
     }
   };
 
