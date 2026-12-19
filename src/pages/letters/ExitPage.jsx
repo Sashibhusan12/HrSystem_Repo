@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, FileText, Pencil, RotateCcw, Save, Undo2 } from "lucide-react";
+import { ArrowLeft, Eye, FileText, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import {
   Page, Card, Grid, Button, Badge, Field, Input, Select, TextArea, Modal, ConfirmModal, Spinner, Empty,
   useApi, notifyError, notifySuccess, formatDate, todayISO,
@@ -85,6 +85,7 @@ export default function ExitPage() {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null); // letter type
   const [withdrawing, setWithdrawing] = useState(null); // letter
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => { if (data) setForm(toForm(data.exit)); }, [data]);
 
@@ -114,6 +115,17 @@ export default function ExitPage() {
       notifyError(err, "Could not save the exit details.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await exitApi.remove(employeeId);
+      notifySuccess("Exit details removed");
+      setRemoving(false);
+      await reload();
+    } catch (err) {
+      notifyError(err, "Could not remove the exit details.");
     }
   };
 
@@ -161,8 +173,17 @@ export default function ExitPage() {
             <span className="hx-muted" style={{ fontSize: ".83rem" }}>
               {employee.joiningDate ? `Joined on ${formatDate(employee.joiningDate)}.` : "No joining date recorded. Add it in Employee Master so the letters can show it."}
             </span>
-            <Button type="submit" icon={Save} loading={busy} disabled={!complete || (!changed && !!exit)}>Save exit details</Button>
+            <div className="hx-row">
+              {exit && letters.length === 0 && (
+                <Button variant="ghost" icon={Trash2} onClick={() => setRemoving(true)}>Remove exit details</Button>
+              )}
+              <Button type="submit" icon={Save} loading={busy} disabled={!complete || (!changed && !!exit)}>Save exit details</Button>
+            </div>
           </div>
+          <span className="hx-muted" style={{ fontSize: ".83rem" }}>
+            Salary is paid up to the last working day. Days after it are unpaid, and later months have no payslip.
+            If a month is already processed as a draft, process it again after changing this date.
+          </span>
         </form>
       </Card>
 
@@ -207,6 +228,15 @@ export default function ExitPage() {
           onSaved={async () => { setEditing(null); await reload(); }}
         />
       )}
+      <ConfirmModal
+        open={removing}
+        title="Remove exit details"
+        message="Use this when the employee is staying. Payroll will include them as usual again. Check their status in Employee Master too, because it stays as it is."
+        confirmLabel="Remove exit details"
+        variant="danger"
+        onConfirm={remove}
+        onClose={() => setRemoving(false)}
+      />
       <ConfirmModal
         open={!!withdrawing}
         title="Withdraw letter"

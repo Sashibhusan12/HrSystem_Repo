@@ -627,3 +627,62 @@
         animation-iteration-count: infinite !important;
     }
 }
+
+/* ── First login of a new company ─────────────────────────────────────── */
+
+.tenant-root .tenant-login {
+    scroll-margin-top: 84px; /* clear of the fixed top bar */
+    outline: none;
+    padding: 20px 22px;
+    margin-bottom: 24px;
+    border-color: var(--c-jade);
+}
+
+.tenant-root .tenant-login h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--c-ink);
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.tenant-root .tenant-login p {
+    color: var(--c-ink-2);
+    font-size: .9rem;
+    max-width: 70ch;
+    margin: 0 0 16px;
+}
+
+.tenant-root .tenant-login dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 40px;
+    margin: 0 0 18px;
+}
+
+.tenant-root .tenant-login dt {
+    color: var(--c-ink-2);
+    font-size: .82rem;
+    font-weight: 500;
+}
+
+.tenant-root .tenant-login dd {
+    color: var(--c-ink);
+    font-weight: 600;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.tenant-root .tenant-login .tenant-login-password {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 1.1rem;
+}
+
+.tenant-root .tenant-login-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--c-ink-2);
+    font-size: .85rem;
+}

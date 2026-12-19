@@ -143,6 +143,8 @@ export const exitApi = {
   get: (employeeId) => get(`/EmployeeExit/${employeeId}`),
   /** body: { exitType, resignationDate, lastWorkingDay, reason } */
   save: (employeeId, body) => put(`/EmployeeExit/${employeeId}`, body),
+  /** For someone who is staying after all. Refused while a letter is issued. */
+  remove: (employeeId) => del(`/EmployeeExit/${employeeId}`),
   /** body: { letterType: "Relieving" | "Experience", issueDate, body, signatoryName, signatoryTitle } */
   issueLetter: (employeeId, body) => post(`/EmployeeExit/letters/${employeeId}`, body),
   withdrawLetter: (letterId) => del(`/EmployeeExit/letters/${letterId}`),

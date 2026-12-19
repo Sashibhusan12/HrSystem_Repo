@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   Check,
@@ -6,7 +6,8 @@ import {
   Loader2,
   X,
   Plus,
-  Edit3
+  Edit3,
+  Copy
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -91,6 +92,49 @@ function Toast({ type, message, onClose }) {
 
 
 
+/** The new company's first login. The password can't be shown again, so this stays until it is closed. */
+function NewLogin({ login, onClose }) {
+  const [copied, setCopied] = useState(null); // null | true | false (copying failed)
+  const panel = useRef(null);
+
+  // Save is at the bottom of a long form, so bring the password into view.
+  useEffect(() => {
+    panel.current.focus({ preventScroll: true });
+    panel.current.scrollIntoView({ block: "start" });
+  }, [login]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`Email: ${login.email}\nPassword: ${login.password}`);
+      setCopied(true);
+    } catch {
+      setCopied(false); // needs https or localhost
+    }
+  };
+
+  return (
+    <section ref={panel} tabIndex={-1} className="tenant-card tenant-login" aria-labelledby="tenant-login-title">
+      <h2 id="tenant-login-title">First login for {login.company}</h2>
+      <p>
+        Save this password now. It won't be shown again. Send it to the company's admin privately and ask them to change it after signing in.
+        {!login.active && " The company is inactive, so they can't sign in until you make it active."}
+      </p>
+      <dl>
+        <div><dt>Email</dt><dd>{login.email}</dd></div>
+        <div><dt>Password</dt><dd className="tenant-login-password">{login.password}</dd></div>
+      </dl>
+      <div className="tenant-login-actions">
+        <button type="button" className="tenant-btn" onClick={copy}>
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? "Copied" : "Copy login"}
+        </button>
+        <button type="button" className="cancel-btn" onClick={onClose}>I've saved it</button>
+        <span role="status">{copied === false && "Couldn't copy. Select the text and copy it yourself."}</span>
+      </div>
+    </section>
+  );
+}
+
 export default function TenantManagement() {
 
 
@@ -114,6 +158,8 @@ export default function TenantManagement() {
   const [loading, setLoading] = useState(false);
 
   const [toast, setToast] = useState(null);
+
+  const [newLogin, setNewLogin] = useState(null);
 
   const [errors, setErrors] = useState({});
 
@@ -473,6 +519,16 @@ export default function TenantManagement() {
 
 
 
+      if (!form.TenantId && result.data?.temporaryPassword) {
+        setNewLogin({
+          company: result.data.companyName,
+          email: result.data.companyEmail,
+          password: result.data.temporaryPassword,
+          active: result.data.isActive
+        });
+      }
+
+
       setMode("list");
 
 
@@ -536,6 +592,8 @@ export default function TenantManagement() {
 
 
 
+
+      {newLogin && <NewLogin login={newLogin} onClose={() => setNewLogin(null)} />}
 
       <div className="tenant-header">
 
