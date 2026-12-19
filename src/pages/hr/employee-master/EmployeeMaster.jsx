@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { T, FONT_IMPORT } from "./constants/theme";
 import { INITIAL_EMPLOYEE_FORM, TAB_ORDER } from "./constants/options";
 import { realEmployeeApi, realSectionApis } from "./api/realApi";
@@ -24,6 +25,7 @@ const LAST_STEP = TAB_ORDER.length - 1;
 
 export default function EmployeeMaster() {
     const api = realEmployeeApi;
+    const navigate = useNavigate();
     const [toast, setToast] = useToast();
     const showError = useCallback((message) => message && setToast({ type: "error", message }), [setToast]);
     const { masters, employees: activeEmployees, loading: mastersLoading, reloadEmployees } = useMasters(showError);
@@ -288,6 +290,7 @@ export default function EmployeeMaster() {
                         onDelete={setDeleting}
                         onCreateLogin={setLoginFor}
                         onChangeRole={setRoleFor}
+                        onExit={(e) => navigate(`/app/employees/${e.employeeId}/exit`)}
                         page={page}
                         totalPages={totalPages}
                         totalCount={totalCount}

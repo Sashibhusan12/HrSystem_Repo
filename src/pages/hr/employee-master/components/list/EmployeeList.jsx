@@ -8,7 +8,7 @@ import Pagination from "./Pagination";
 export default function EmployeeList({
     employees, listLoading, departments, filters,
     onSearchChange, onFilterChange, onSearchSubmit, onClearFilters,
-    onView, onEdit, onDelete, onCreateLogin, onChangeRole, page, totalPages, totalCount, onPrev, onNext
+    onView, onEdit, onDelete, onCreateLogin, onChangeRole, onExit, page, totalPages, totalCount, onPrev, onNext
 }) {
     return (
         <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: 22 }}>
@@ -23,7 +23,7 @@ export default function EmployeeList({
 
             {employees.length > 0 && (
                 <div style={{ opacity: listLoading ? 0.55 : 1, transition: "opacity .15s" }}>
-                    <EmployeeTable employees={employees} onView={onView} onEdit={onEdit} onDelete={onDelete} onCreateLogin={onCreateLogin} onChangeRole={onChangeRole} />
+                    <EmployeeTable employees={employees} onView={onView} onEdit={onEdit} onDelete={onDelete} onCreateLogin={onCreateLogin} onChangeRole={onChangeRole} onExit={onExit} />
                 </div>
             )}
 

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { payrollApi } from "../../services/hrmsApi";
@@ -9,6 +9,14 @@ export default function PayslipPage() {
   const { payslipId } = useParams();
   const navigate = useNavigate();
   const { data, loading, error } = useApi(() => payrollApi.payslip(payslipId), [payslipId]);
+
+  // Browsers use the page title as the PDF file name.
+  useEffect(() => {
+    if (!data) return undefined;
+    const before = document.title;
+    document.title = ["Payslip", monthName(data.month), data.year, data.employee?.employeeCode].filter(Boolean).join(" ");
+    return () => { document.title = before; };
+  }, [data]);
 
   return (
     <Page

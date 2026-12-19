@@ -22,6 +22,7 @@ const TYPE = {
   leave:        { icon: CalendarCheck, tone: "sky" },
   encashment:   { icon: Wallet,        tone: "saffron" },
   payslip:      { icon: FileText,      tone: "green" },
+  letter:       { icon: FileText,      tone: "plum" },
   holiday:      { icon: TreePalm,      tone: "orange" },
   meeting:      { icon: Video,         tone: "sky" },
 };

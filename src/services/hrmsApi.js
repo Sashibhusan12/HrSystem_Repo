@@ -137,6 +137,19 @@ export const payrollApi = {
   myPayslips: () => get("/Payroll/my/payslips"),
 };
 
+// ── Exit, relieving and experience letters ────────────────────────────────
+export const exitApi = {
+  /** → { employee, companyName, exit | null, letters: [], lastSignatoryName, lastSignatoryTitle } */
+  get: (employeeId) => get(`/EmployeeExit/${employeeId}`),
+  /** body: { exitType, resignationDate, lastWorkingDay, reason } */
+  save: (employeeId, body) => put(`/EmployeeExit/${employeeId}`, body),
+  /** body: { letterType: "Relieving" | "Experience", issueDate, body, signatoryName, signatoryTitle } */
+  issueLetter: (employeeId, body) => post(`/EmployeeExit/letters/${employeeId}`, body),
+  withdrawLetter: (letterId) => del(`/EmployeeExit/letters/${letterId}`),
+  letter: (letterId) => get(`/EmployeeExit/letters/${letterId}`),
+  myLetters: () => get("/EmployeeExit/my/letters"),
+};
+
 // ── Dashboards / self service ─────────────────────────────────────────────
 export const dashboardApi = {
   hrSummary: () => get("/HrDashboard/summary"),

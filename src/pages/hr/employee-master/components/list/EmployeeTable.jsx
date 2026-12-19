@@ -1,5 +1,5 @@
 import React from "react";
-import { User, Eye, Pencil, Trash2, KeyRound, CheckCircle2 } from "lucide-react";
+import { User, Eye, Pencil, Trash2, KeyRound, CheckCircle2, FileText } from "lucide-react";
 import { T } from "../../constants/theme";
 import { fullName, toDateInput } from "../../utils/employee";
 
@@ -16,7 +16,7 @@ const STATUS_TONE = {
     Terminated: [T.dangerBg, T.danger]
 };
 
-export default function EmployeeTable({ employees, onView, onEdit, onDelete, onCreateLogin, onChangeRole }) {
+export default function EmployeeTable({ employees, onView, onEdit, onDelete, onCreateLogin, onChangeRole, onExit }) {
     return (
         <div style={{ border: `1px solid ${T.lineSoft}`, borderRadius: 8, overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
@@ -104,7 +104,7 @@ export default function EmployeeTable({ employees, onView, onEdit, onDelete, onC
                                     )}
                                 </td>
                                 <td style={{ padding: "12px 14px" }}>
-                                    <div className="flex items-center justify-end gap-4">
+                                    <div style={{ display: "grid", gridTemplateColumns: "auto auto", justifyContent: "end", gap: "8px 16px" }}>
                                         <button onClick={() => onView(e)} className="flex items-center gap-1" style={linkBtn(T.inkSoft)}>
                                             <Eye size={13} />
                                             View
@@ -112,6 +112,10 @@ export default function EmployeeTable({ employees, onView, onEdit, onDelete, onC
                                         <button onClick={() => onEdit(e)} className="flex items-center gap-1" style={linkBtn(T.brass)}>
                                             <Pencil size={13} />
                                             Edit
+                                        </button>
+                                        <button onClick={() => onExit(e)} className="flex items-center gap-1" style={linkBtn(T.inkSoft)} title="Exit details, relieving and experience letters">
+                                            <FileText size={13} />
+                                            Exit
                                         </button>
                                         <button onClick={() => onDelete(e)} className="flex items-center gap-1" style={linkBtn(T.danger)} aria-label="Delete">
                                             <Trash2 size={13} />

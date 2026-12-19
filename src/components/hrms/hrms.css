@@ -275,7 +275,7 @@
 .hx-spacer { flex: 1; }
 
 @media print {
-  .sidebar, .top-navbar, .hx-no-print, .sidebar-overlay { display: none !important; }
+  .sidebar, .top-navbar, .hx-no-print, .sidebar-overlay, .Toastify { display: none !important; }
   .app-main, .content-card { padding: 0 !important; border: none !important; box-shadow: none !important; background: #fff !important; }
   .hx-print-area { color: #000 !important; }
 }

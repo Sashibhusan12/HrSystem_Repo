@@ -1,7 +1,9 @@
 import React from "react";
-import { Info } from "lucide-react";
-import { Page, Card, Grid, Spinner, Empty, Badge, formatDate, formatTime } from "../../components/hrms";
-import { essApi } from "../../services/hrmsApi";
+import { useNavigate } from "react-router-dom";
+import { Eye, Info } from "lucide-react";
+import { Page, Card, Grid, Spinner, Empty, Badge, Button, useApi, formatDate, formatTime } from "../../components/hrms";
+import { essApi, exitApi } from "../../services/hrmsApi";
+import { LETTERS } from "../letters/letterText";
 import { useEssApi, NotLinked } from "./essShared";
 
 const fullNameOf = (e) =>
@@ -17,6 +19,28 @@ const Details = ({ items }) => (
     ))}
   </dl>
 );
+
+/** Relieving and experience letters; hidden until HR issues one. */
+function MyLetters() {
+  const navigate = useNavigate();
+  const { data } = useApi(() => exitApi.myLetters(), [], { silent: true });
+  if (!data?.length) return null;
+  return (
+    <Card title="My letters">
+      <div style={{ display: "grid", gap: ".8rem" }}>
+        {data.map((l) => (
+          <div key={l.letterId} className="hx-row" style={{ justifyContent: "space-between" }}>
+            <div>
+              <strong>{LETTERS[l.letterType]?.title || l.letterType}</strong>
+              <div className="hx-muted" style={{ fontSize: ".84rem" }}>Issued on {formatDate(l.issueDate)}, reference {l.referenceNo}</div>
+            </div>
+            <Button size="sm" variant="ghost" icon={Eye} onClick={() => navigate(`/app/letters/${l.letterId}`)}>View</Button>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 export default function MyProfile() {
   const { data: e, loading, notLinked } = useEssApi(() => essApi.me(), []);
@@ -83,6 +107,8 @@ export default function MyProfile() {
           ]} />
         </Card>
       </Grid>
+
+      <MyLetters />
 
       <div className="hx-row hx-muted" style={{ fontSize: ".83rem" }}>
         <Info size={14} /> Contact HR to update your details.

@@ -80,6 +80,8 @@ import LeaveEncashment from "./pages/leave/LeaveEncashment";
 import SalaryStructures from "./pages/payroll/SalaryStructures";
 import PayrollRuns from "./pages/payroll/PayrollRuns";
 import PayslipPage from "./pages/payroll/PayslipPage";
+import ExitPage from "./pages/letters/ExitPage";
+import LetterPage from "./pages/letters/LetterPage";
 import EmployeeReport from "./pages/reports/EmployeeReport";
 import AttendanceReport from "./pages/reports/AttendanceReport";
 import LeaveReport from "./pages/reports/LeaveReport";
@@ -638,6 +640,8 @@ export default function App() {
             <Route path="payroll/structures" element={<SalaryStructures />} />
             <Route path="payroll/runs" element={<PayrollRuns />} />
             <Route path="payroll/payslips/:payslipId" element={<PayslipPage />} />
+            <Route path="employees/:employeeId/exit" element={<ExitPage />} />
+            <Route path="letters/:letterId" element={<LetterPage />} />
             <Route path="reports/employees" element={<EmployeeReport />} />
             <Route path="reports/attendance" element={<AttendanceReport />} />
             <Route path="reports/leave" element={<LeaveReport />} />
