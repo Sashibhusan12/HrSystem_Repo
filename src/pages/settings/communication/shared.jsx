@@ -87,7 +87,12 @@ export const myEmail = () => {
 
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
 
+// Links in a preview must not open: the frame would load this app without scripts. A new tab is
+// blocked by the sandbox, so this makes every link do nothing, by mouse and by keyboard.
+const NO_LINKS = '<base target="_blank"><style>a{pointer-events:none}</style>';
+const withoutLinks = (html) => (/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + NO_LINKS) : NO_LINKS + html);
+
 /** Sandboxed render of an email's HTML. No scripts, no same-origin access. */
 export const EmailFrame = ({ html, title = "Email preview", className = "" }) => (
-  <iframe className={`cs-frame ${className}`} title={title} sandbox="" srcDoc={html || ""} />
+  <iframe className={`cs-frame ${className}`} title={title} sandbox="" srcDoc={html ? withoutLinks(html) : ""} />
 );
