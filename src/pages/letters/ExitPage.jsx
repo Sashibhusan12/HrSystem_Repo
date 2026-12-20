@@ -215,7 +215,7 @@ export default function ExitPage() {
             );
           })}
           <div className="hx-muted" style={{ fontSize: ".83rem" }}>
-            Issuing the relieving letter changes the employee's status to Relieved. Letters already issued keep their wording if you change the details above.
+            Issuing the relieving letter changes the employee's status to Relieved. From then on, or after the last working day, they can't sign in, so print or save the letters as PDF and send them. Letters already issued keep their wording if you change the details above.
           </div>
         </div>
       </Card>

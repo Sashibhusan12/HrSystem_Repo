@@ -83,7 +83,7 @@ export const AuthProvider = ({ children }) => {
       const fallback = err.response
         ? "Sign in failed because of a server problem. Try again in a moment."
         : "Can't reach the server. Check that it is running, then try again.";
-      return { success: false, message: err.response?.data?.message ?? fallback };
+      return { success: false, message: err.response?.data?.message ?? fallback, code: err.response?.data?.code };
     }
   };
 
@@ -108,7 +108,7 @@ export const AuthProvider = ({ children }) => {
       saveSession(data, email);
       return { success: true, role: data.role };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message ?? "Invalid or expired OTP." };
+      return { success: false, message: err.response?.data?.message ?? "Invalid or expired OTP.", code: err.response?.data?.code };
     }
   };
 

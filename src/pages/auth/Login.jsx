@@ -6,7 +6,7 @@ const Login = () => {
   const navigate = useNavigate();
   const { login, sendOtp, verifyOtp, sendResetLink } = useAuth();
 
-  // "login" | "forgot" | "forgot-sent"
+  // "login" | "forgot" | "forgot-sent" | "left"
   const [view, setView] = useState("login");
   const [mode, setMode] = useState("password"); // "password" | "otp"
 
@@ -38,6 +38,15 @@ const Login = () => {
     setTimeout(() => setShake(false), 600);
   };
 
+  // Right password or code, but the person no longer works there.
+  const showLeft = (message) => {
+    setErrorMsg(message);
+    setPassword("");
+    setOtpSent(false);
+    setOtp(["", "", "", "", "", ""]);
+    setView("left");
+  };
+
   const goToView = (v) => {
     setView(v);
     setErrorMsg("");
@@ -54,6 +63,8 @@ const Login = () => {
     setLoading(false);
     if (result.success) {
       navigate("/app"); // opens the dashboard for this role
+    } else if (result.code === "LeftCompany") {
+      showLeft(result.message);
     } else {
       setErrorMsg(result.message);
       triggerShake();
@@ -88,6 +99,8 @@ const Login = () => {
     setLoading(false);
     if (result.success) {
       navigate("/app"); // opens the dashboard for this role
+    } else if (result.code === "LeftCompany") {
+      showLeft(result.message);
     } else {
       setErrorMsg(result.message);
       triggerShake();
@@ -319,6 +332,23 @@ const Login = () => {
                     : "Send reset link"}
                 </button>
               </form>
+            </div>
+          )}
+
+          {/* ════════ VIEW: NO LONGER EMPLOYED ════════ */}
+          {view === "left" && (
+            <div>
+              <div className="au-done-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </div>
+              <h2 className="au-title">Your access has ended</h2>
+              <p className="au-sub" role="alert">{errorMsg}</p>
+              <div className="au-divider" />
+              <button type="button" className="au-btn au-btn-ghost" onClick={() => goToView("login")}>
+                Back to sign in
+              </button>
             </div>
           )}
 
