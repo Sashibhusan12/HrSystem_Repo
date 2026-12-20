@@ -1,19 +1,34 @@
-import React from "react";
-import { Page } from "../../../components/hrms";
+import React, { useState } from "react";
+import { Page, Tabs } from "../../../components/hrms";
 import { platformMailApi } from "../../../services/hrmsApi";
 import MailServerForm from "./MailServerForm";
+import { TemplatesPanel } from "./EmailTemplates";
+import EmailLog from "./EmailLog";
+import "../../subscription/subscription.css";
+
+const TABS = [
+  { value: "server", label: "Mail server" },
+  { value: "messages", label: "Subscription emails" },
+  { value: "log", label: "Email log" },
+];
 
 export default function PlatformEmailSettings() {
+  const [tab, setTab] = useState("server");
   return (
     <Page
       eyebrow="Platform"
-      title="Default mail server"
-      subtitle="Companies that haven't set up their own mail server send email through this account. It also sends login codes and password-reset emails for everyone."
+      title="Platform email"
+      subtitle="This account sends login codes, password-reset emails and subscription emails. Companies that haven't set up their own mail server also send through it."
     >
-      <MailServerForm
-        api={platformMailApi}
-        testHint="Check that the saved settings work. Login codes and password resets depend on this server, so test after every change."
-      />
+      <div className="sub-sms">
+        <Tabs tabs={TABS} value={tab} onChange={setTab} />
+        {tab === "server" ? (
+          <MailServerForm
+            api={platformMailApi}
+            testHint="Check that the saved settings work. Login codes and password resets depend on this server, so test after every change."
+          />
+        ) : tab === "messages" ? <TemplatesPanel api={platformMailApi} /> : <EmailLog platform />}
+      </div>
     </Page>
   );
 }

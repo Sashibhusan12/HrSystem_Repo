@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell, Cake, PartyPopper, Megaphone, CalendarCheck, Wallet, FileText, TreePalm, UserPlus,
-  CheckCheck, X, Loader2, BellOff, Video,
+  CheckCheck, X, Loader2, BellOff, Video, CreditCard,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { notificationsApi } from "../../services/hrmsApi";
@@ -25,6 +25,7 @@ const TYPE = {
   letter:       { icon: FileText,      tone: "plum" },
   holiday:      { icon: TreePalm,      tone: "orange" },
   meeting:      { icon: Video,         tone: "sky" },
+  subscription: { icon: CreditCard,    tone: "saffron" },
 };
 
 export const timeAgo = (value) => {

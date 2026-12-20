@@ -24,7 +24,7 @@ import {
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen,
   MessageCircle, Video, Mail, Server, Send,
-  Building2, KeyRound,
+  Building2, KeyRound, MessageSquare,
 } from "lucide-react";
 
 import NavDropdown from "react-bootstrap/NavDropdown";
@@ -43,6 +43,11 @@ import CommunicationGeneral from "./pages/settings/communication/CommunicationGe
 import AuditLog from "./pages/logs/AuditLog";
 import ErrorLog from "./pages/logs/ErrorLog";
 import PlatformEmailSettings from "./pages/settings/communication/PlatformEmailSettings";
+import SmsSettings, { PlatformSmsSettings } from "./pages/settings/communication/SmsSettings";
+import Subscription from "./pages/subscription/Subscription";
+import SubscriptionBanner from "./pages/subscription/SubscriptionBanner";
+import Subscriptions from "./pages/superadmin/Subscriptions";
+import PaymentSettings from "./pages/superadmin/PaymentSettings";
 
 import Login from "./pages/auth/Login";
 import SuperAdminDashboard from "./pages/superadmin/SuperAdminDashboard";
@@ -102,7 +107,7 @@ const ICON_MAP = {
   Clock, Award, Bell, Shield, Database, Globe,
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   Activity, Search, MessageCircle, Video, Mail, Server, Send,
-  Building2, KeyRound,
+  Building2, KeyRound, MessageSquare,
   home: Home, users: Users, calendar: Calendar,
   dollar: DollarSign, trending: TrendingUp,
   chart: BarChart2, settings: Settings, profile: User,
@@ -166,6 +171,9 @@ const RoleDashboard = () => {
 
 /** Platform-wide figures: SuperAdmin only, everyone else goes to their own dashboard. */
 const PlatformDashboard = () => (useRole() === "1" ? <SuperAdminDashboard /> : <Navigate to={HOME_PATH} replace />);
+
+/** Pages of one role only. Others go to the matching page of their own, or to their dashboard. */
+const OnlyRole = ({ role, to = HOME_PATH, children }) => (useRole() === role ? children : <Navigate to={to} replace />);
 
 // ═══════════════════════════════════════════════════
 // SIDEBAR NAV ITEM
@@ -441,6 +449,7 @@ const roleName = (role) => ROLE_NAMES[String(role ?? "")] || "User";
 /** Find the menu entry (and its parent group) for the current path. */
 const findCrumbs = (menus, path) => {
   if (path === HOME_PATH) return ["Dashboard"];
+  if (path === "/app/subscription") return ["Subscription"];
   for (const m of menus || []) {
     if (m.path === path) return [m.menuName];
     const child = (m.children || []).find((c) => c.path === path);
@@ -541,6 +550,7 @@ const TopNavbar = ({ onMobileMenuToggle }) => {
 // LAYOUT
 // ═══════════════════════════════════════════════════
 const Layout = () => {
+  const role = useRole();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -582,6 +592,7 @@ const Layout = () => {
       <div className="app-body">
         <TopNavbar onMobileMenuToggle={() => setMobileOpen((o) => !o)} />
         <main className="app-main">
+          {role === "2" && <SubscriptionBanner />}
           <div className="content-card">
             <Outlet />
           </div>
@@ -659,9 +670,14 @@ export default function App() {
             <Route path="settings/email-templates" element={<EmailTemplates />} />
             <Route path="settings/email-log" element={<EmailLog />} />
             <Route path="settings/communication" element={<CommunicationGeneral />} />
+            <Route path="settings/sms" element={<SmsSettings />} />
+            <Route path="subscription" element={<OnlyRole role="2"><Subscription /></OnlyRole>} />
+            <Route path="superadmin/subscriptions" element={<OnlyRole role="1"><Subscriptions /></OnlyRole>} />
+            <Route path="superadmin/payment-settings" element={<OnlyRole role="1"><PaymentSettings /></OnlyRole>} />
+            <Route path="superadmin/sms-settings" element={<OnlyRole role="1" to="/app/settings/sms"><PlatformSmsSettings /></OnlyRole>} />
             <Route path="superadmin/audit-logs" element={<AuditLog />} />
             <Route path="superadmin/error-logs" element={<ErrorLog />} />
-            <Route path="superadmin/email-settings" element={<PlatformEmailSettings />} />
+            <Route path="superadmin/email-settings" element={<OnlyRole role="1" to="/app/settings/mail-server"><PlatformEmailSettings /></OnlyRole>} />
             
  
             <Route path="profile" element={<Profile />} />

@@ -4,9 +4,12 @@ import {
   Page, Grid, StatCard, Field, Input, Select, Button, Badge, Modal, Pager, Spinner, Empty,
   notifySuccess, notifyError, formatDateTime,
 } from "../../../components/hrms";
-import { commSettingsApi } from "../../../services/hrmsApi";
+import { commSettingsApi, platformMailApi } from "../../../services/hrmsApi";
 import { LoadError, Notice, EmailFrame } from "./shared";
 import "./communication.css";
+import "../../subscription/subscription.css";
+
+const PlainFrame = ({ actions, children }) => <div className="sub-sms"><div>{actions}</div>{children}</div>;
 
 const PAGE_SIZE = 25;
 const REFRESH_MS = 15000;
@@ -28,6 +31,7 @@ const FALLBACK_TYPES = [
   { value: "leave_cancelled", label: "Leave cancelled" },
   { value: "leave_approved", label: "Leave approved" },
   { value: "leave_rejected", label: "Leave rejected" },
+  { value: "announcement", label: "Announcement" },
   { value: "meeting_invite", label: "Meeting invite" },
   { value: "meeting_updated", label: "Meeting updated" },
   { value: "meeting_cancelled", label: "Meeting cancelled" },
@@ -44,7 +48,7 @@ const StatusBadge = ({ m }) => (
 
 /* ── Detail modal ────────────────────────────────────────────────── */
 
-function LogDetail({ id, onClose, onResent }) {
+function LogDetail({ api, id, onClose, onResent }) {
   const [item, setItem] = useState(null);
   const [error, setError] = useState(null);
   const [resending, setResending] = useState(false);
@@ -53,17 +57,17 @@ function LogDetail({ id, onClose, onResent }) {
     let live = true;
     setItem(null);
     setError(null);
-    commSettingsApi.logItem(id).then(
+    api.logItem(id).then(
       (d) => live && setItem(d),
       (err) => live && setError(err),
     );
     return () => { live = false; };
-  }, [id]);
+  }, [api, id]);
 
   const resend = async () => {
     setResending(true);
     try {
-      const r = await commSettingsApi.resend(id);
+      const r = await api.resend(id);
       notifySuccess(r?.message || "Queued to send again.");
       onResent();
     } catch (err) {
@@ -113,7 +117,10 @@ function LogDetail({ id, onClose, onResent }) {
 
 /* ── Page ────────────────────────────────────────────────────────── */
 
-export default function EmailLog() {
+/** platform: the SuperAdmin's own log, shown inside Email Settings instead of on its own page. */
+export default function EmailLog({ platform = false }) {
+  const api = platform ? platformMailApi : commSettingsApi;
+  const Frame = platform ? PlainFrame : Page;
   const [status, setStatus] = useState("");
   const [eventKey, setEventKey] = useState("");
   const [searchText, setSearchText] = useState("");
@@ -142,8 +149,8 @@ export default function EmailLog() {
     if (!quiet) setLoading(true);
     try {
       const [list, sum] = await Promise.all([
-        commSettingsApi.log({ status, eventKey, search, page, pageSize: PAGE_SIZE }),
-        commSettingsApi.logSummary().catch(() => null),
+        api.log({ status, eventKey, search, page, pageSize: PAGE_SIZE }),
+        api.logSummary().catch(() => null),
       ]);
       if (id !== seq.current) return;
       setData(list);
@@ -154,17 +161,17 @@ export default function EmailLog() {
     } finally {
       if (id === seq.current) setLoading(false);
     }
-  }, [status, eventKey, search, page]);
+  }, [api, status, eventKey, search, page]);
 
   useEffect(() => { load(); }, [load]);
 
   // Email type names from the template list, when the user can see it.
   useEffect(() => {
-    commSettingsApi.templates().then(
+    api.templates().then(
       (list) => Array.isArray(list) && list.length && setTypes(list.map((t) => ({ value: t.eventKey, label: t.name }))),
       () => {},
     );
-  }, []);
+  }, [api]);
 
   const items = data?.items || [];
   const pending = items.some((m) => m.status === "Queued" || m.status === "Sending");
@@ -180,14 +187,14 @@ export default function EmailLog() {
 
   if (error && !data) {
     return (
-      <Page eyebrow="Communication" title="Email log">
+      <Frame eyebrow="Communication" title="Email log">
         <LoadError error={error} onRetry={() => load()} />
-      </Page>
+      </Frame>
     );
   }
 
   return (
-    <Page
+    <Frame
       eyebrow="Communication"
       title="Email log"
       subtitle="Every email the system has sent or tried to send, newest first."
@@ -267,11 +274,12 @@ export default function EmailLog() {
 
       {openId && (
         <LogDetail
+          api={api}
           id={openId}
           onClose={() => setOpenId(null)}
           onResent={() => { setOpenId(null); load(true); }}
         />
       )}
-    </Page>
+    </Frame>
   );
 }

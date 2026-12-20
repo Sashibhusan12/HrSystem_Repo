@@ -51,7 +51,7 @@ function TemplateList({ templates, onOpen }) {
 
 /* ── Editor ──────────────────────────────────────────────────────── */
 
-function TemplateEditor({ template, onBack, onSaved }) {
+function TemplateEditor({ api, template, onBack, onSaved }) {
   const [draft, setDraft] = useState(() => toDraft(template));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -74,14 +74,14 @@ function TemplateEditor({ template, onBack, onSaved }) {
     setPreview((p) => ({ ...p, loading: true }));
     const timer = setTimeout(async () => {
       try {
-        const r = await commSettingsApi.previewTemplate(template.eventKey, { subject: draft.subject, body: draft.body });
+        const r = await api.previewTemplate(template.eventKey, { subject: draft.subject, body: draft.body });
         if (id === previewSeq.current) setPreview({ loading: false, subject: r?.subject || "", html: r?.html || "", error: "" });
       } catch (err) {
         if (id === previewSeq.current) setPreview((p) => ({ ...p, loading: false, error: errorMessage(err, "Couldn't build the preview.") }));
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [template.eventKey, draft.subject, draft.body]);
+  }, [api, template.eventKey, draft.subject, draft.body]);
 
   const set = (k) => (e) => {
     const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
@@ -123,7 +123,7 @@ function TemplateEditor({ template, onBack, onSaved }) {
         ccAdmin: template.supportsCcAdmin ? draft.ccAdmin : false,
         sendHour: template.supportsSendHour && draft.sendHour !== "" ? Number(draft.sendHour) : null,
       };
-      const t = await commSettingsApi.saveTemplate(template.eventKey, body);
+      const t = await api.saveTemplate(template.eventKey, body);
       onSaved(t);
       setDraft(toDraft(t));
       notifySuccess(`"${template.name}" saved.`);
@@ -136,7 +136,7 @@ function TemplateEditor({ template, onBack, onSaved }) {
 
   const reset = async () => {
     try {
-      const t = await commSettingsApi.resetTemplate(template.eventKey);
+      const t = await api.resetTemplate(template.eventKey);
       onSaved(t);
       setDraft(toDraft(t));
       setResetOpen(false);
@@ -276,7 +276,8 @@ function TemplateEditor({ template, onBack, onSaved }) {
 
 /* ── Page ────────────────────────────────────────────────────────── */
 
-export default function EmailTemplates() {
+/** The list and editor. api: commSettingsApi (company) or platformMailApi (SuperAdmin). */
+export function TemplatesPanel({ api }) {
   const [templates, setTemplates] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -286,13 +287,13 @@ export default function EmailTemplates() {
     setLoading(true);
     setError(null);
     try {
-      setTemplates(await commSettingsApi.templates());
+      setTemplates(await api.templates());
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -300,21 +301,21 @@ export default function EmailTemplates() {
 
   const onSaved = (t) => setTemplates((list) => list.map((x) => (x.eventKey === t.eventKey ? t : x)));
 
+  if (loading && !templates) return <Spinner />;
+  if (error) return <LoadError error={error} onRetry={load} />;
+  return selected
+    ? <TemplateEditor key={selected.eventKey} api={api} template={selected} onBack={() => setSelectedKey(null)} onSaved={onSaved} />
+    : <TemplateList templates={templates || []} onOpen={setSelectedKey} />;
+}
+
+export default function EmailTemplates() {
   return (
     <Page
       eyebrow="Communication"
       title="Email templates"
       subtitle="Choose which automatic emails go out and change what they say."
     >
-      {loading && !templates ? (
-        <Spinner />
-      ) : error ? (
-        <LoadError error={error} onRetry={load} />
-      ) : selected ? (
-        <TemplateEditor key={selected.eventKey} template={selected} onBack={() => setSelectedKey(null)} onSaved={onSaved} />
-      ) : (
-        <TemplateList templates={templates || []} onOpen={setSelectedKey} />
-      )}
+      <TemplatesPanel api={commSettingsApi} />
     </Page>
   );
 }

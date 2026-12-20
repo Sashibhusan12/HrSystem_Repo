@@ -4,6 +4,7 @@ import {
   AlertCircle, Loader2, RefreshCw, X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext"; // ← same import as all other pages
+import { planLength } from "../subscription/helpers";
 import "../../styles/createplan.css";
 
 const FEATURES = [
@@ -13,7 +14,7 @@ const FEATURES = [
   "Custom integrations",
 ];
 
-const INITIAL_FORM = { planName: "", price: "", employees: "" };
+const INITIAL_FORM = { planName: "", price: "", employees: "", months: "" };
 
 function Toast({ type, message, onClose }) {
 
@@ -49,13 +50,19 @@ export default function CreatePlan() {
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
+    if (!(Number(form.months) >= 1 && Number(form.months) <= 60)) {
+      setErrorMsg("Enter the plan length: 1 to 60 months.");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setErrorMsg("");
 
     const result = await createPlan(
       form.planName.trim(),
       form.price,
-      form.employees
+      form.employees,
+      form.months
     );
 
     if (result.success) {
@@ -135,13 +142,33 @@ export default function CreatePlan() {
                 <span className="cp-input-hint">Choose a clear, descriptive name for your plan</span>
               </div>
 
+              <div className="cp-field">
+                <label className="cp-label" htmlFor="cp-months">
+                  Plan Length (months) <span className="cp-label-req">*</span>
+                </label>
+                <input
+                  id="cp-months"
+                  className="cp-input"
+                  type="number"
+                  placeholder="e.g. 12"
+                  value={form.months}
+                  min="1"
+                  max="60"
+                  step="1"
+                  onChange={handleChange("months")}
+                  disabled={isLoading}
+                  required
+                />
+                <span className="cp-input-hint">How long one payment lasts. 12 is one year.</span>
+              </div>
+
               <div className="cp-row">
                 <div className="cp-field">
                   <label className="cp-label" htmlFor="cp-price">
                     Price <span className="cp-label-req">*</span>
                   </label>
                   <div className="cp-input-wrap">
-                    <span className="cp-input-prefix">$</span>
+                    <span className="cp-input-prefix">₹</span>
                     <input
                       id="cp-price"
                       className={`cp-input has-prefix${isError ? " cp-input--error" : ""}`}
@@ -155,7 +182,7 @@ export default function CreatePlan() {
                       required
                     />
                   </div>
-                  <span className="cp-input-hint">Monthly billing amount</span>
+                  <span className="cp-input-hint">Price for the whole plan length</span>
                 </div>
 
                 <div className="cp-field">
@@ -205,9 +232,9 @@ export default function CreatePlan() {
               {form.planName || "Plan Name"}
             </div>
             <div className="cp-preview-price-row">
-              <span className="cp-preview-currency">$</span>
+              <span className="cp-preview-currency">₹</span>
               <span className="cp-preview-amount">{form.price || "0"}</span>
-              <span className="cp-preview-period">/ month</span>
+              <span className="cp-preview-period">{form.months ? `/ ${planLength(Number(form.months))}` : ""}</span>
             </div>
             <div className="cp-divider-gold" />
             <div className="cp-preview-meta">

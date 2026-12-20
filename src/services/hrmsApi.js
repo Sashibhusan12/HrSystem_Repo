@@ -250,4 +250,51 @@ export const platformMailApi = {
   save: (body) => put("/PlatformMail", body),
   test: (to) => post("/PlatformMail/test", { to }),
   queueStatus: () => get("/PlatformMail/queue-status"),
+  templates: () => get("/PlatformMail/templates"),
+  saveTemplate: (key, body) => put(`/PlatformMail/templates/${key}`, body),
+  resetTemplate: (key) => post(`/PlatformMail/templates/${key}/reset`),
+  previewTemplate: (key, body) => post(`/PlatformMail/templates/${key}/preview`, body),
+  log: (params) => get("/PlatformMail/log", clean(params)),
+  logSummary: () => get("/PlatformMail/log/summary"),
+  logItem: (id) => get(`/PlatformMail/log/${id}`),
+  resend: (id) => post(`/PlatformMail/log/${id}/resend`),
+};
+
+// ── SMS: the same calls for a company's account and for the platform's ────
+const smsClient = (root) => ({
+  get: () => get(root),
+  save: (body) => put(root, body),
+  /** body: { to, eventKey? } → { ok, message } */
+  test: (body) => post(`${root}/test`, body),
+  templates: () => get(`${root}/templates`),
+  saveTemplate: (key, body) => put(`${root}/templates/${key}`, body),
+  resetTemplate: (key) => post(`${root}/templates/${key}/reset`),
+  log: (params) => get(`${root}/log`, clean(params)),
+});
+export const smsApi = smsClient("/SmsSettings");
+export const platformSmsApi = smsClient("/PlatformSms");
+
+// ── Subscription (company Admin) ──────────────────────────────────────────
+export const subscriptionApi = {
+  overview: () => get("/Subscription"),
+  status: () => get("/Subscription/status"),
+  createOrder: (planId) => post("/Subscription/orders", { planId }),
+  demoPay: (orderId, body) => post(`/Subscription/orders/${orderId}/demo-pay`, body),
+  verify: (orderId, body) => post(`/Subscription/orders/${orderId}/verify`, body),
+  check: (orderId) => post(`/Subscription/orders/${orderId}/check`),
+  cancel: (orderId) => post(`/Subscription/orders/${orderId}/cancel`),
+  request: (body) => post("/Subscription/requests", body),
+};
+
+// ── Subscriptions and payment set-up (SuperAdmin) ─────────────────────────
+export const platformSubscriptionApi = {
+  companies: () => get("/PlatformSubscriptions/companies"),
+  periods: (tenantId) => get(`/PlatformSubscriptions/companies/${tenantId}/periods`),
+  setCompany: (tenantId, body) => put(`/PlatformSubscriptions/companies/${tenantId}`, body),
+  orders: (params) => get("/PlatformSubscriptions/orders", clean(params)),
+  approve: (id, remarks) => post(`/PlatformSubscriptions/requests/${id}/approve`, { remarks }),
+  reject: (id, remarks) => post(`/PlatformSubscriptions/requests/${id}/reject`, { remarks }),
+  paymentSettings: () => get("/PlatformSubscriptions/payment-settings"),
+  savePaymentSettings: (body) => put("/PlatformSubscriptions/payment-settings", body),
+  testPaymentSettings: () => post("/PlatformSubscriptions/payment-settings/test"),
 };

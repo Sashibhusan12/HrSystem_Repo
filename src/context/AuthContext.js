@@ -205,7 +205,7 @@ export const AuthProvider = ({ children }) => {
   };
   // ── PLAN SERVICES ──────────────────────────────────────────────────────────
 
-  const createPlan = async (planName, price, employeeLimit) => {
+  const createPlan = async (planName, price, employeeLimit, durationMonths) => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.post(
@@ -216,6 +216,7 @@ export const AuthProvider = ({ children }) => {
           employeeLimit: employeeLimit !== "" && employeeLimit != null
             ? parseInt(employeeLimit, 10)
             : null,
+          durationMonths: durationMonths ? parseInt(durationMonths, 10) : null,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -244,7 +245,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const updatePlan = async (id, planName, price, employeeLimit) => {
+  const updatePlan = async (id, planName, price, employeeLimit, durationMonths) => {
     try {
       const token = localStorage.getItem("token");
       const { data } = await axios.put(
@@ -255,6 +256,7 @@ export const AuthProvider = ({ children }) => {
           employeeLimit: employeeLimit !== "" && employeeLimit != null
             ? parseInt(employeeLimit, 10)
             : null,
+          durationMonths: durationMonths ? parseInt(durationMonths, 10) : null,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );

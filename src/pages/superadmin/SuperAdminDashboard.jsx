@@ -111,7 +111,7 @@ const PlanList = ({ rows, total }) => (
         <span className="dash-track" aria-hidden="true">
           <span style={{ width: `${total ? (p.count / total) * 100 : 0}%` }} />
         </span>
-        {p.price != null && <span className="dash-plan-price">${num(p.price)}</span>}
+        {p.price != null && <span className="dash-plan-price">₹{num(p.price)}</span>}
       </li>
     ))}
   </ul>
@@ -240,7 +240,7 @@ export default function SuperAdminDashboard() {
               {loading ? <Lines /> : planRows.length
                 ? <PlanList rows={planRows} total={total} />
                 : <p className="dash-empty">No plans yet. <Link to={PLANS_PATH}>Create a plan</Link> so companies can be assigned to it.</p>}
-              <p className="dash-note">Revenue isn't tracked yet. It needs a payment gateway.</p>
+              <p className="dash-note"><Link to="/app/superadmin/subscriptions">See payments and end dates</Link></p>
             </Panel>
 
             <Panel title="Newest companies" action={<Link to={COMPANIES_PATH} className="dash-link">View all</Link>}>

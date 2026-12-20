@@ -15,7 +15,7 @@ export default function MailServer() {
     <Page
       eyebrow="Communication"
       title="Mail server"
-      subtitle="Emails for leave, birthdays and meetings go out from this account."
+      subtitle="Your company's own mail account. Emails for leave, birthdays, announcements and meetings go out from it."
     >
       <MailServerForm api={companyMailApi} showPlatformNotice />
     </Page>

@@ -2,9 +2,10 @@ import React, { useState, useEffect } from "react";
 import {
     Sparkles, ChevronRight, Check,
     AlertCircle, Loader2, RefreshCw, X,
-    Pencil, Trash2, Users, DollarSign, LayoutGrid, Plus,
+    Pencil, Trash2, Users, IndianRupee, LayoutGrid, Plus,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { planLength } from "../subscription/helpers";
 import "../../styles/createplan.css";
 import "../../styles/plan.css";
 
@@ -16,7 +17,7 @@ const FEATURES = [
     "Custom integrations",
 ];
 
-const INITIAL_FORM = { planName: "", price: "", employees: "" };
+const INITIAL_FORM = { planName: "", price: "", employees: "", months: "" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Toast
@@ -135,6 +136,7 @@ export default function CreatePlan() {
             planName: plan.planName,
             price: String(plan.price),
             employees: plan.employeeLimit != null ? String(plan.employeeLimit) : "",
+            months: plan.durationMonths != null ? String(plan.durationMonths) : "",
         });
         setStatus("idle");
         setErrorMsg("");
@@ -144,6 +146,11 @@ export default function CreatePlan() {
     // ── Submit (create or update) ───────────────────────────────────────────────
     const handleSubmit = async (e) => {
         e?.preventDefault();
+        if (!(Number(form.months) >= 1 && Number(form.months) <= 60)) {
+          setErrorMsg("Enter the plan length: 1 to 60 months.");
+          setStatus("error");
+          return;
+        }
         setStatus("loading");
         setErrorMsg("");
 
@@ -151,10 +158,10 @@ export default function CreatePlan() {
 
         if (editingId) {
             // UPDATE
-            result = await updatePlan(editingId, form.planName.trim(), form.price, form.employees);
+            result = await updatePlan(editingId, form.planName.trim(), form.price, form.employees, form.months);
         } else {
             // CREATE
-            result = await createPlan(form.planName.trim(), form.price, form.employees);
+            result = await createPlan(form.planName.trim(), form.price, form.employees, form.months);
         }
 
         if (result.success) {
@@ -286,13 +293,33 @@ export default function CreatePlan() {
                                 <span className="cp-input-hint">Choose a clear, descriptive name</span>
                             </div>
 
+                            <div className="cp-field">
+                              <label className="cp-label" htmlFor="cp-months">
+                                Plan Length (months) <span className="cp-label-req">*</span>
+                              </label>
+                              <input
+                                id="cp-months"
+                                className="cp-input"
+                                type="number"
+                                placeholder="e.g. 12"
+                                value={form.months}
+                                min="1"
+                                max="60"
+                                step="1"
+                                onChange={handleChange("months")}
+                                disabled={isLoading}
+                                required
+                              />
+                              <span className="cp-input-hint">How long one payment lasts. 12 is one year.</span>
+                            </div>
+
                             <div className="cp-row">
                                 <div className="cp-field">
                                     <label className="cp-label" htmlFor="cp-price">
                                         Price <span className="cp-label-req">*</span>
                                     </label>
                                     <div className="cp-input-wrap">
-                                        <span className="cp-input-prefix">$</span>
+                                        <span className="cp-input-prefix">₹</span>
                                         <input
                                             id="cp-price"
                                             className={`cp-input has-prefix${isError ? " cp-input--error" : ""}`}
@@ -306,7 +333,7 @@ export default function CreatePlan() {
                                             required
                                         />
                                     </div>
-                                    <span className="cp-input-hint">Monthly billing amount</span>
+                                    <span className="cp-input-hint">Price for the whole plan length</span>
                                 </div>
 
                                 <div className="cp-field">
@@ -359,9 +386,9 @@ export default function CreatePlan() {
                             {form.planName || "Plan Name"}
                         </div>
                         <div className="cp-preview-price-row">
-                            <span className="cp-preview-currency">$</span>
+                            <span className="cp-preview-currency">₹</span>
                             <span className="cp-preview-amount">{form.price || "0"}</span>
-                            <span className="cp-preview-period">/ month</span>
+                            <span className="cp-preview-period">{form.months ? `/ ${planLength(Number(form.months))}` : ""}</span>
                         </div>
                         <div className="cp-divider-gold" />
                         <div className="cp-preview-meta">
@@ -420,13 +447,13 @@ export default function CreatePlan() {
                             <span className="cp-stat-label">Total</span>
                         </div>
                         <div className="cp-stat">
-                            <div className="cp-stat-icon"><DollarSign size={14} /></div>
-                            <span className="cp-stat-val">${Math.min(...plans.map(p => p.price)).toFixed(0)}</span>
+                            <div className="cp-stat-icon"><IndianRupee size={14} /></div>
+                            <span className="cp-stat-val">₹{Math.min(...plans.map(p => p.price)).toFixed(0)}</span>
                             <span className="cp-stat-label">Lowest</span>
                         </div>
                         <div className="cp-stat">
-                            <div className="cp-stat-icon"><DollarSign size={14} /></div>
-                            <span className="cp-stat-val">${Math.max(...plans.map(p => p.price)).toFixed(0)}</span>
+                            <div className="cp-stat-icon"><IndianRupee size={14} /></div>
+                            <span className="cp-stat-val">₹{Math.max(...plans.map(p => p.price)).toFixed(0)}</span>
                             <span className="cp-stat-label">Highest</span>
                         </div>
                         <div className="cp-stat">
@@ -474,7 +501,8 @@ export default function CreatePlan() {
                                 <tr>
                                     <th>#</th>
                                     <th>Plan Name</th>
-                                    <th>Price / mo</th>
+                                    <th>Price</th>
+                                    <th>Length</th>
                                     <th>Employee Limit</th>
                                     <th>Actions</th>
                                 </tr>
@@ -493,8 +521,9 @@ export default function CreatePlan() {
                                                 </div>
                                             </td>
                                             <td>
-                                                <span className="cp-td-price">${Number(plan.price).toFixed(2)}</span>
+                                                <span className="cp-td-price">₹{Number(plan.price).toFixed(2)}</span>
                                             </td>
+                                            <td>{planLength(plan.durationMonths) || "Not set"}</td>
                                             <td>
                                                 {plan.employeeLimit != null
                                                     ? <span className="cp-chip cp-chip--limit"><Users size={11} /> {plan.employeeLimit}</span>

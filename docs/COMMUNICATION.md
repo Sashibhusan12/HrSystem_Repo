@@ -1,6 +1,6 @@
-# Chat, meetings and email
+# Chat, meetings, email, SMS and subscriptions
 
-How the realtime and email features fit together, and what to set up per environment.
+How these features fit together, and what to set up per environment.
 
 ## What's included
 
@@ -13,7 +13,12 @@ How the realtime and email features fit together, and what to set up per environ
 | Email templates | `/app/settings/email-templates` (menu 63) | Turn each email on/off, edit the text with `{{Placeholders}}`, preview, reset. |
 | Email log | `/app/settings/email-log` (menu 64) | Every email with its status, plus resend. |
 | Meetings & chat settings | `/app/settings/communication` (menu 65) | App address used in links, time zone, video server, chat file size limit. |
-| Platform email | `/app/superadmin/email-settings` | SuperAdmin's default SMTP account, used by companies without their own. Has no menu entry yet; add one from the Menus screen if wanted. |
+| SMS settings | `/app/settings/sms` | SMS account per company, message texts and SMS log. The key is stored encrypted. |
+| Subscription | `/app/subscription` | Company Admin only: plan, last day, buy, renew or ask the SuperAdmin. Always in the Admin's menu, not controlled by Menu Permissions. |
+| Platform email | `/app/superadmin/email-settings` | SuperAdmin only: platform SMTP account, subscription email texts and their log. Also used by companies without their own account. |
+| Platform SMS | `/app/superadmin/sms-settings` | SuperAdmin only: sends subscription messages. Companies never use it. |
+| Subscriptions | `/app/superadmin/subscriptions` | SuperAdmin only: plan and last day of each company, plan requests, payments. |
+| Payment settings | `/app/superadmin/payment-settings` | SuperAdmin only: demo payment, Razorpay, or no online payment. |
 
 Menus 61–65 are granted to Admin (role 2). Chat and Meetings are granted to roles 2–5. Access can be changed from Menu Permissions; the settings APIs follow the same grants.
 
@@ -24,6 +29,25 @@ Menus 61–65 are granted to Admin (role 2). Chat and Meetings are granted to ro
 - **Leave approved/rejected:** the employee, with the manager in CC.
 - **Birthday:** a wish to the employee, and an announcement to everyone else in BCC. Sent once a day after each company's chosen hour.
 - **Meetings:** invite, update and cancellation emails to participants, and a reminder 10 minutes before.
+- **Subscription (from the platform account):** to the company's Admin logins, or the company email if there are none. One reminder a day from 7 days before the last day until one month after it, stopping when the plan is renewed. Also a confirmation after a payment or approval, and a note when a request is rejected. New requests go to the SuperAdmin.
+
+## Who gets which SMS
+
+Nothing is sent until an account is saved and switched on.
+
+- **From the company's account:** leave applied (manager and HR), leave approved or rejected (employee), birthday wish (employee), announcement (off by default).
+- **From the platform's account:** subscription ending, ended and confirmed (company Admin).
+- Birthday and announcement SMS go out from 09:00 to 21:00 in the company's time zone. An SMS that may already have gone out is never sent again.
+- Providers: Demo (log only), Fast2SMS, MSG91, Twilio, or a custom HTTPS address. In India each text needs a registered DLT template ID.
+
+## Subscription rules
+
+- The price, length and employee limit are copied from the plan on the server. The browser only sends the plan id.
+- A new period starts the day after the current last day, or today if the plan has ended or has no end date.
+- Companies that existed before this feature have no end date, so they get no reminders until the SuperAdmin sets one or they buy a plan.
+- An ended plan does not block sign-in or any feature.
+- **Demo payment is the default and adds the plan without money.** Switch to Razorpay or no online payment before real customers use the system.
+- Razorpay payments are accepted only after the signature and amount are checked on the server. If the window closes early, the Admin can press Check payment.
 
 ## How email is sent
 
@@ -34,6 +58,7 @@ Menus 61–65 are granted to Admin (role 2). Chat and Meetings are granted to ro
 ## Setup checklist
 
 - **Database:** run `HRMS.API/Database/005_realtime_chat_mail_meetings.sql` (idempotent). It's already applied on the local `HRMS` database.
+- **Database, subscriptions and SMS:** run `HRMS.API/Database/010_subscriptions_sms.sql` (idempotent) **before** starting this version of the API. `010_subscriptions_sms_rollback.sql` undoes it and deletes the subscription, payment and SMS records.
 - **RabbitMQ:** needs a broker on `localhost:5672` (see the `RabbitMq` section in appsettings). Set `"Enabled": false` to run without it; the sweep then sends emails directly.
 - **Mail server:** each company should enter its own SMTP account under Communication Settings → Mail Server and press **Send test email**. Gmail and Outlook need an app password.
 - **App address:** set it under Meetings & Chat so links in emails point at the real site, not `localhost`.
