@@ -3,9 +3,8 @@
  *
  * The API returns menus in no guaranteed order, so the sidebar is arranged here:
  * Dashboard first, then the day-to-day areas, then setup and administration.
- * This only arranges what a role is already allowed to see. The exceptions:
+ * This only arranges what a role is already allowed to see (Menu Permissions). The exceptions:
  * - Dashboard: everyone has one, and it opens the page made for their role.
- * - Subscription: the company's Admin always has it, so a plan can always be renewed.
  * - Platform settings show only for SuperAdmin, and company settings only for companies.
  *   Each has its own mail and SMS account, and the server refuses the other one anyway.
  * A menu that is not listed still shows, under "More".
@@ -17,7 +16,7 @@ const SECTIONS = [
   { label: "Workspace", menus: ["My Workspace", "Announcements", "Chat", "Meetings"] },
   {
     label: "Administration",
-    menus: ["Subscription", "Organization Setup", "Masters", "Role Management", "Communication Settings", "System Settings", "Audit Logs", "Error Logs"],
+    menus: ["My Subscription", "Organization Setup", "Masters", "Role Management", "Communication Settings", "System Settings", "Audit Logs", "Error Logs"],
   },
 ];
 
@@ -28,10 +27,8 @@ export const SUPER_ADMIN_HOME = "/app/superadmin/dashboard";
 export const HOME_PATH = "/app/dashboard";
 const HOME_MENU = { menuId: "home", menuName: "Dashboard", path: HOME_PATH, icon: "Home", isActive: true, children: [] };
 
-const SUBSCRIPTION_MENU = { menuId: "subscription", menuName: "Subscription", path: "/app/subscription", icon: "CreditCard", isActive: true, children: [] };
-
 const PLATFORM_ONLY = ["/app/superadmin/email-settings", "/app/superadmin/sms-settings", "/app/superadmin/payment-settings", "/app/superadmin/subscriptions"];
-const COMPANY_ONLY = ["/app/settings/mail-server", "/app/settings/email-templates", "/app/settings/email-log", "/app/settings/communication", "/app/settings/sms"];
+const COMPANY_ONLY = ["/app/settings/mail-server", "/app/settings/email-templates", "/app/settings/email-log", "/app/settings/communication", "/app/settings/sms", "/app/subscription"];
 
 /** Drop the settings pages that belong to the other side, and groups left empty by that. */
 function forSide(roots, role) {
@@ -55,7 +52,7 @@ function withHome(roots, role) {
     const children = (m.children || []).filter(keep);
     return m.children?.length && !children.length ? [] : [{ ...m, children }];
   });
-  return role === "2" ? [HOME_MENU, SUBSCRIPTION_MENU, ...rest] : [HOME_MENU, ...rest];
+  return [HOME_MENU, ...rest];
 }
 
 const key = (name) => (name || "").trim().toLowerCase();

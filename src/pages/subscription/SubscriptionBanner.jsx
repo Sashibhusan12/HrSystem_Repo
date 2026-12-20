@@ -5,7 +5,8 @@ import { subscriptionApi } from "../../services/hrmsApi";
 import { endText, onSubscriptionChange } from "./helpers";
 import "./subscription.css";
 
-/** Reminder on every page for the company's Admin, from 7 days before the plan ends until it is renewed. */
+/** Reminder on every page for the company's Admin, from 7 days before the plan ends until it is renewed.
+ *  The server refuses the status when the Subscription page isn't granted, and then nothing shows. */
 export default function SubscriptionBanner() {
   const { pathname } = useLocation();
   const [status, setStatus] = useState(null);

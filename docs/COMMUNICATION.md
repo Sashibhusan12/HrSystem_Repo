@@ -14,7 +14,7 @@ How these features fit together, and what to set up per environment.
 | Email log | `/app/settings/email-log` (menu 64) | Every email with its status, plus resend. |
 | Meetings & chat settings | `/app/settings/communication` (menu 65) | App address used in links, time zone, video server, chat file size limit. |
 | SMS settings | `/app/settings/sms` | SMS account per company, message texts and SMS log. The key is stored encrypted. |
-| Subscription | `/app/subscription` | Company Admin only: plan, last day, buy, renew or ask the SuperAdmin. Always in the Admin's menu, not controlled by Menu Permissions. |
+| Subscription | `/app/subscription` | Company Admin only: plan, last day, buy, renew or ask the SuperAdmin. Shows only when the SuperAdmin ticks **My Subscription** for the company's Admin under Menu Permissions. |
 | Platform email | `/app/superadmin/email-settings` | SuperAdmin only: platform SMTP account, subscription email texts and their log. Also used by companies without their own account. |
 | Platform SMS | `/app/superadmin/sms-settings` | SuperAdmin only: sends subscription messages. Companies never use it. |
 | Subscriptions | `/app/superadmin/subscriptions` | SuperAdmin only: plan and last day of each company, plan requests, payments. |
@@ -58,7 +58,7 @@ Nothing is sent until an account is saved and switched on.
 ## Setup checklist
 
 - **Database:** run `HRMS.API/Database/005_realtime_chat_mail_meetings.sql` (idempotent). It's already applied on the local `HRMS` database.
-- **Database, subscriptions and SMS:** run `HRMS.API/Database/010_subscriptions_sms.sql` (idempotent) **before** starting this version of the API. `010_subscriptions_sms_rollback.sql` undoes it and deletes the subscription, payment and SMS records.
+- **Database, subscriptions and SMS:** run `HRMS.API/Database/010_subscriptions_sms.sql` (idempotent) **before** starting this version of the API. Then run `011_subscription_menu.sql`, which adds the My Subscription menu without granting it. `010_subscriptions_sms_rollback.sql` undoes 010 and deletes the subscription, payment and SMS records.
 - **RabbitMQ:** needs a broker on `localhost:5672` (see the `RabbitMq` section in appsettings). Set `"Enabled": false` to run without it; the sweep then sends emails directly.
 - **Mail server:** each company should enter its own SMTP account under Communication Settings → Mail Server and press **Send test email**. Gmail and Outlook need an app password.
 - **App address:** set it under Meetings & Chat so links in emails point at the real site, not `localhost`.

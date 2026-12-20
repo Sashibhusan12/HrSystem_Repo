@@ -175,6 +175,16 @@ const PlatformDashboard = () => (useRole() === "1" ? <SuperAdminDashboard /> : <
 /** Pages of one role only. Others go to the matching page of their own, or to their dashboard. */
 const OnlyRole = ({ role, to = HOME_PATH, children }) => (useRole() === role ? children : <Navigate to={to} replace />);
 
+/** Pages that open only when the menu was granted under Menu Permissions. The server checks it too. */
+const GrantedMenu = ({ path, children }) => {
+  const { menus, loading, error } = useMenus();
+  const [ready, setReady] = useState(false);
+  useEffect(() => { if (!loading) setReady(true); }, [loading]);
+  if (!ready) return null;
+  const granted = menus.some((m) => m.path === path || (m.children || []).some((c) => c.path === path));
+  return granted || error ? children : <Navigate to={HOME_PATH} replace />;
+};
+
 // ═══════════════════════════════════════════════════
 // SIDEBAR NAV ITEM
 // ═══════════════════════════════════════════════════
@@ -449,7 +459,6 @@ const roleName = (role) => ROLE_NAMES[String(role ?? "")] || "User";
 /** Find the menu entry (and its parent group) for the current path. */
 const findCrumbs = (menus, path) => {
   if (path === HOME_PATH) return ["Dashboard"];
-  if (path === "/app/subscription") return ["Subscription"];
   for (const m of menus || []) {
     if (m.path === path) return [m.menuName];
     const child = (m.children || []).find((c) => c.path === path);
@@ -671,7 +680,7 @@ export default function App() {
             <Route path="settings/email-log" element={<EmailLog />} />
             <Route path="settings/communication" element={<CommunicationGeneral />} />
             <Route path="settings/sms" element={<SmsSettings />} />
-            <Route path="subscription" element={<OnlyRole role="2"><Subscription /></OnlyRole>} />
+            <Route path="subscription" element={<OnlyRole role="2"><GrantedMenu path="/app/subscription"><Subscription /></GrantedMenu></OnlyRole>} />
             <Route path="superadmin/subscriptions" element={<OnlyRole role="1"><Subscriptions /></OnlyRole>} />
             <Route path="superadmin/payment-settings" element={<OnlyRole role="1"><PaymentSettings /></OnlyRole>} />
             <Route path="superadmin/sms-settings" element={<OnlyRole role="1" to="/app/settings/sms"><PlatformSmsSettings /></OnlyRole>} />
