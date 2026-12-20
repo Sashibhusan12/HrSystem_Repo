@@ -34,7 +34,8 @@ const Info = ({ children, tone }) => (
   }}>{children}</div>
 );
 
-export const ApplyLeaveModal = ({ open, onClose, leaveTypes, onSaved }) => {
+/** initial: values to start with, e.g. from the HR Assistant. */
+export const ApplyLeaveModal = ({ open, onClose, leaveTypes, onSaved, initial }) => {
   const [form, setForm] = useState(EMPTY_LEAVE);
   const [calc, setCalc] = useState(null); // { days, excludedDates, available } | { error }
   const [calcLoading, setCalcLoading] = useState(false);
@@ -42,8 +43,8 @@ export const ApplyLeaveModal = ({ open, onClose, leaveTypes, onSaved }) => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) { setForm(EMPTY_LEAVE); setCalc(null); setErrors({}); }
-  }, [open]);
+    if (open) { setForm({ ...EMPTY_LEAVE, ...initial }); setCalc(null); setErrors({}); }
+  }, [open, initial]);
 
   const set = (key, value) => setForm((f) => {
     const next = { ...f, [key]: value };

@@ -298,3 +298,35 @@ export const platformSubscriptionApi = {
   savePaymentSettings: (body) => put("/PlatformSubscriptions/payment-settings", body),
   testPaymentSettings: () => post("/PlatformSubscriptions/payment-settings/test"),
 };
+
+// ── AI (HR Assistant and AI tools) ────────────────────────────────────────
+const withFile = (url, file, fields = {}) => {
+  const form = new FormData();
+  form.append("file", file);
+  Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+  return http.post(url, form).then((r) => r.data);
+};
+export const aiApi = {
+  /** → { assistant, tools, needsAgreement, canAgree, message, used, limit, agreedOn } */
+  status: () => get("/Ai/status"),
+  agree: () => post("/Ai/agreement"),
+  withdraw: () => del("/Ai/agreement"),
+  /** messages: [{ role: "user" | "assistant", text }] → { text, leaveDraft } */
+  chat: (messages) => post("/Ai/chat", { messages }),
+  /** body: { kind, language, brief } → { title, body } */
+  write: (body) => post("/Ai/write", body),
+  readResume: (file) => withFile("/Ai/resume", file),
+  payrollCheck: (runId) => post(`/Ai/payroll-check/${runId}`),
+  report: (question) => post("/Ai/report", { question }),
+  summary: (year, month) => post(`/Ai/summary?year=${year}&month=${month}`),
+  policies: () => get("/Ai/policies"),
+  addPolicy: (title, file) => withFile("/Ai/policies", file, { title }),
+  deletePolicy: (id) => del(`/Ai/policies/${id}`),
+};
+export const platformAiApi = {
+  settings: () => get("/PlatformAi/settings"),
+  saveSettings: (body) => put("/PlatformAi/settings", body),
+  test: () => post("/PlatformAi/settings/test"),
+  companies: () => get("/PlatformAi/companies"),
+  saveCompany: (tenantId, body) => put(`/PlatformAi/companies/${tenantId}`, body),
+};

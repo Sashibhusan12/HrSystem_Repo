@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Megaphone, Pin, Pencil, Trash2, Plus, Users } from "lucide-react";
+import { Megaphone, Pin, Pencil, Trash2, Plus, Users, Sparkles } from "lucide-react";
 import { announcementsApi } from "../../services/hrmsApi";
 import {
   Page, Button, IconButton, Badge, Tabs, Modal, ConfirmModal, Field, Input, TextArea, Select, Checkbox,
   Spinner, Empty, useApi, notifySuccess, notifyError, toOptions, formatDate, isHrRole, todayISO,
 } from "../../components/hrms";
 import useLookups from "../leave/useLookups";
+import { useAiTools, WriteBox } from "../ai/shared";
 import "./announcements.css";
 
 const STATE_TONE = { Live: "green", Scheduled: "blue", Expired: "gray" };
@@ -51,9 +52,12 @@ export default function Announcements() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const aiTools = useAiTools();
+  const [writing, setWriting] = useState(false);
 
-  const openNew = () => { setForm({ ...EMPTY_FORM, publishOn: todayISO() }); setErrors({}); setEditing({}); };
+  const openNew = () => { setWriting(false); setForm({ ...EMPTY_FORM, publishOn: todayISO() }); setErrors({}); setEditing({}); };
   const openEdit = (a) => {
+    setWriting(false);
     setForm({
       title: a.title, body: a.body, departmentId: a.departmentId || "", isPinned: a.isPinned,
       publishOn: toInput(a.publishOn), expiresOn: toInput(a.expiresOn),
@@ -157,6 +161,20 @@ export default function Announcements() {
           </>
         }
       >
+        {aiTools && (writing ? (
+          <div className="ai-inline">
+            <WriteBox
+              kind="Announcement"
+              onUse={(title, body) => {
+                setForm((f) => ({ ...f, title: title.slice(0, 200), body: body.slice(0, 4000) }));
+                setErrors({});
+                setWriting(false);
+              }}
+            />
+          </div>
+        ) : (
+          <div style={{ marginBottom: ".9rem" }}><Button size="sm" variant="ghost" icon={Sparkles} onClick={() => setWriting(true)}>Write with AI</Button></div>
+        ))}
         <Field label="Title" required error={errors.title}>
           <Input value={form.title} onChange={set("title")} maxLength={200} placeholder="e.g. Office closed on Friday" />
         </Field>

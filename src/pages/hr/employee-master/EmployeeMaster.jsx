@@ -14,6 +14,8 @@ import PageHeader from "./components/PageHeader";
 import EmployeeList from "./components/list/EmployeeList";
 import { DeleteEmployeeDialog, CreateLoginDialog, ChangeRoleDialog } from "./components/list/EmployeeDialogs";
 import { LOGIN_ROLE_NAMES } from "./components/list/EmployeeTable";
+import { useAiTools } from "../../ai/shared";
+import ResumeReader from "../../ai/ResumeReader";
 import EmployeeFormView from "./components/form/EmployeeFormView";
 
 /* Employee Master — personnel file per employee, backed by api/EmployeeMaster.
@@ -52,6 +54,8 @@ export default function EmployeeMaster() {
     const [formLoading, setFormLoading] = useState(false);
     const [codeSuggestion, setCodeSuggestion] = useState(null); // { code, options, continuesSeries }
     const codeSeq = useRef(0);
+    const aiTools = useAiTools();
+    const [isNew, setIsNew] = useState(false); // adding a new employee, also after the first save
 
     /* ---------- data loading ---------- */
     const loadEmployees = async (pageToLoad = page, f = filters) => {
@@ -149,6 +153,7 @@ export default function EmployeeMaster() {
         setErrors({});
         setActiveTab("personal");
         setMode(nextMode);
+        setIsNew(!item);
         codeSeq.current++; // drop a suggestion still loading for an earlier form
         setCodeSuggestion(null);
 
@@ -199,6 +204,12 @@ export default function EmployeeMaster() {
             return next;
         });
         if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+    };
+
+    /* Details read from a resume. The person checks and saves them. */
+    const fillFromResume = (found) => {
+        setForm((prev) => ({ ...prev, ...found }));
+        setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !(k in found))));
     };
 
     const savePersonal = async (e) => {
@@ -274,6 +285,8 @@ export default function EmployeeMaster() {
 
             <div className="pm-root" style={{ maxWidth: 1100, margin: "0 auto" }}>
                 <PageHeader showNewButton={mode === "list"} onNew={openAdd} />
+
+                {mode === "form" && isNew && aiTools && <ResumeReader canFill={!form.EmployeeId} onFill={fillFromResume} />}
 
                 {mode === "list" ? (
                     <EmployeeList

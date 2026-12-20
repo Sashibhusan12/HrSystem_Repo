@@ -13,7 +13,7 @@ const SECTIONS = [
   { label: "Overview", menus: ["Dashboard", "HR Dashboard"] },
   { label: "Platform", menus: ["Tenants", "Subscriptions", "Plans"] },
   { label: "People", menus: ["Employee Management", "Attendance", "Leave Management", "Payroll", "Reports"] },
-  { label: "Workspace", menus: ["My Workspace", "Announcements", "Chat", "Meetings"] },
+  { label: "Workspace", menus: ["My Workspace", "HR Assistant", "AI Tools", "Announcements", "Chat", "Meetings"] },
   {
     label: "Administration",
     menus: ["My Subscription", "Organization Setup", "Masters", "Role Management", "Communication Settings", "System Settings", "Audit Logs", "Error Logs"],
@@ -27,8 +27,8 @@ export const SUPER_ADMIN_HOME = "/app/superadmin/dashboard";
 export const HOME_PATH = "/app/dashboard";
 const HOME_MENU = { menuId: "home", menuName: "Dashboard", path: HOME_PATH, icon: "Home", isActive: true, children: [] };
 
-const PLATFORM_ONLY = ["/app/superadmin/email-settings", "/app/superadmin/sms-settings", "/app/superadmin/payment-settings", "/app/superadmin/subscriptions"];
-const COMPANY_ONLY = ["/app/settings/mail-server", "/app/settings/email-templates", "/app/settings/email-log", "/app/settings/communication", "/app/settings/sms", "/app/subscription"];
+const PLATFORM_ONLY = ["/app/superadmin/email-settings", "/app/superadmin/sms-settings", "/app/superadmin/payment-settings", "/app/superadmin/subscriptions", "/app/superadmin/ai-settings"];
+const COMPANY_ONLY = ["/app/settings/mail-server", "/app/settings/email-templates", "/app/settings/email-log", "/app/settings/communication", "/app/settings/sms", "/app/subscription", "/app/assistant", "/app/ai-tools"];
 
 /** Drop the settings pages that belong to the other side, and groups left empty by that. */
 function forSide(roots, role) {

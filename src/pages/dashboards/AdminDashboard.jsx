@@ -5,6 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { dashboardApi, lookupsApi } from "../../services/hrmsApi";
 import { useApi, formatNumber } from "../../components/hrms";
 import { HBarList, PayrollTrend, StackedStatusBar } from "../hr/dashboard/Charts";
+import { useAiTools } from "../ai/shared";
+import MonthlySummary from "../ai/MonthlySummary";
 import TeamHighlights from "../announcements/TeamHighlights";
 import { attendanceSegments, DashHero, Figure, firstNameOf, greeting, Lines, Panel } from "../../components/dashboard/kit";
 
@@ -24,6 +26,7 @@ export default function AdminDashboard() {
     };
   }, []);
 
+  const aiTools = useAiTools();
   const today = hr?.today || {};
   const head = hr?.headcount || {};
   const inToday = (today.present || 0) + (today.late || 0) + (today.halfDay || 0);
@@ -91,6 +94,8 @@ export default function AdminDashboard() {
             </ul>
           </Panel>
         )}
+
+        {aiTools && <Panel title="Monthly summary" className="dash-wide"><MonthlySummary /></Panel>}
 
         <Panel title="Attendance today" action={<Link to="/app/attendance/daily" className="dash-link">Open</Link>}>
           {loading ? <Lines rows={2} /> : <StackedStatusBar segments={attendanceSegments(today)} />}

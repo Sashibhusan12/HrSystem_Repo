@@ -1,25 +1,38 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Lock, RefreshCw, Trash2, Download, Users, Wallet, MinusCircle, Banknote } from "lucide-react";
-import { payrollApi } from "../../services/hrmsApi";
+import { ArrowLeft, Lock, RefreshCw, Trash2, Download, Users, Wallet, MinusCircle, Banknote, Sparkles } from "lucide-react";
+import { aiApi, payrollApi } from "../../services/hrmsApi";
 import {
   Card, Grid, StatCard, Button, Badge, DataTable, ConfirmModal, Spinner, Empty,
   useApi, formatMoney, formatNumber, formatDateTime, monthName, exportCsv, notifyError, notifySuccess,
 } from "../../components/hrms";
+import { useAiTools } from "../ai/shared";
+import PayrollCheck from "../ai/PayrollCheck";
 
 const sum = (rows, key) => rows.reduce((s, r) => s + (Number(r[key]) || 0), 0);
 
 export default function PayrollRunDetail({ runId, onBack, onChanged }) {
   const { data, loading, reload } = useApi(() => payrollApi.run(runId), [runId]);
   const [confirm, setConfirm] = useState(null); // "lock" | "delete" | "reprocess"
+  const aiTools = useAiTools();
+  const [check, setCheck] = useState(null);
+  const [checking, setChecking] = useState(false);
 
   const run = data?.run;
   const payslips = useMemo(() => data?.payslips || [], [data]);
   const isDraft = run?.status === "Draft";
   const period = run ? `${monthName(run.month)} ${run.year}` : "";
 
+  const runCheck = async () => {
+    setChecking(true);
+    try { setCheck(await aiApi.payrollCheck(runId)); }
+    catch (err) { notifyError(err, "Couldn't check the payroll."); }
+    finally { setChecking(false); }
+  };
+
   const act = async () => {
     try {
+      if (confirm === "reprocess") setCheck(null); // it was about the old figures
       if (confirm === "lock") {
         await payrollApi.lock(runId);
         notifySuccess(`${period} payroll locked.`);
@@ -102,6 +115,7 @@ export default function PayrollRunDetail({ runId, onBack, onChanged }) {
         <Button variant="ghost" icon={Download} onClick={download} disabled={!payslips.length}>Export CSV</Button>
         {isDraft && (
           <>
+            {aiTools && <Button variant="ghost" icon={Sparkles} loading={checking} onClick={runCheck} disabled={!payslips.length}>Check with AI</Button>}
             <Button variant="ghost" icon={RefreshCw} onClick={() => setConfirm("reprocess")}>Recalculate</Button>
             <Button variant="danger" icon={Trash2} onClick={() => setConfirm("delete")}>Delete draft</Button>
             <Button icon={Lock} onClick={() => setConfirm("lock")} disabled={!payslips.length}>Lock payroll</Button>
@@ -125,6 +139,8 @@ export default function PayrollRunDetail({ runId, onBack, onChanged }) {
           <StatCard icon={Banknote} label="Net pay" value={formatMoney(run.totalNet)} />
         </Grid>
       </Card>
+
+      {check && <PayrollCheck result={check} />}
 
       <DataTable
         columns={columns}

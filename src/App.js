@@ -24,7 +24,7 @@ import {
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen,
   MessageCircle, Video, Mail, Server, Send,
-  Building2, KeyRound, MessageSquare,
+  Building2, KeyRound, MessageSquare, Bot, Sparkles,
 } from "lucide-react";
 
 import NavDropdown from "react-bootstrap/NavDropdown";
@@ -33,6 +33,9 @@ import { groupMenus, HOME_PATH, SUPER_ADMIN_HOME } from "./components/menuLayout
 import AdminDashboard from "./pages/dashboards/AdminDashboard";
 import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
 import Announcements from "./pages/announcements/Announcements";
+import Assistant from "./pages/ai/Assistant";
+import AiTools from "./pages/ai/AiTools";
+import AiSettings from "./pages/superadmin/AiSettings";
 import { RealtimeProvider, useRealtime } from "./context/RealtimeContext";
 import Chat from "./pages/chat/Chat";
 import Meetings from "./pages/meetings/Meetings";
@@ -107,7 +110,7 @@ const ICON_MAP = {
   Clock, Award, Bell, Shield, Database, Globe,
   Layers, PieChart, Clipboard, BookOpen, CreditCard,
   Activity, Search, MessageCircle, Video, Mail, Server, Send,
-  Building2, KeyRound, MessageSquare,
+  Building2, KeyRound, MessageSquare, Bot, Sparkles,
   home: Home, users: Users, calendar: Calendar,
   dollar: DollarSign, trending: TrendingUp,
   chart: BarChart2, settings: Settings, profile: User,
@@ -174,6 +177,9 @@ const PlatformDashboard = () => (useRole() === "1" ? <SuperAdminDashboard /> : <
 
 /** Pages of one role only. Others go to the matching page of their own, or to their dashboard. */
 const OnlyRole = ({ role, to = HOME_PATH, children }) => (useRole() === role ? children : <Navigate to={to} replace />);
+
+/** Pages of a company. The SuperAdmin has no company, so they go to their own page instead. */
+const CompanyOnly = ({ to, children }) => (useRole() === "1" ? <Navigate to={to} replace /> : children);
 
 /** Pages that open only when the menu was granted under Menu Permissions. The server checks it too. */
 const GrantedMenu = ({ path, children }) => {
@@ -681,6 +687,9 @@ export default function App() {
             <Route path="settings/communication" element={<CommunicationGeneral />} />
             <Route path="settings/sms" element={<SmsSettings />} />
             <Route path="subscription" element={<OnlyRole role="2"><GrantedMenu path="/app/subscription"><Subscription /></GrantedMenu></OnlyRole>} />
+            <Route path="assistant" element={<CompanyOnly to="/app/superadmin/ai-settings"><GrantedMenu path="/app/assistant"><Assistant /></GrantedMenu></CompanyOnly>} />
+            <Route path="ai-tools" element={<CompanyOnly to="/app/superadmin/ai-settings"><GrantedMenu path="/app/ai-tools"><AiTools /></GrantedMenu></CompanyOnly>} />
+            <Route path="superadmin/ai-settings" element={<OnlyRole role="1"><AiSettings /></OnlyRole>} />
             <Route path="superadmin/subscriptions" element={<OnlyRole role="1"><Subscriptions /></OnlyRole>} />
             <Route path="superadmin/payment-settings" element={<OnlyRole role="1"><PaymentSettings /></OnlyRole>} />
             <Route path="superadmin/sms-settings" element={<OnlyRole role="1" to="/app/settings/sms"><PlatformSmsSettings /></OnlyRole>} />
