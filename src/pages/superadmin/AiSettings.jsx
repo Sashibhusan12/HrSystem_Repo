@@ -73,6 +73,7 @@ export default function AiSettings() {
   if (error && !data) return <Page {...title}><LoadError error={error} onRetry={reload} /></Page>;
 
   const set = (k) => (e) => { const { value } = e.target; setForm((f) => ({ ...f, [k]: value })); };
+  const demo = data.model === "demo";
   const dirty = !!form.apiSecret || form.model !== data.model || form.isEnabled !== data.isEnabled || Number(form.monthlyLimit) !== data.monthlyLimit;
 
   const save = async () => {
@@ -93,10 +94,10 @@ export default function AiSettings() {
       <div className="cs-stack">
         <Card title="AI account">
           <div className="cs-form">
-            <Field label="API key" required={!data.hasSecret}>
+            <Field label="API key (optional)">
               <Input type="password" value={form.apiSecret} onChange={set("apiSecret")} autoComplete="new-password" spellCheck={false} placeholder={data.hasSecret ? "•••••• saved" : "sk-ant-..."} />
             </Field>
-            <p className="cs-hint">Create the key at platform.claude.com, under API keys. That account pays for the use, so add credit and set a spending limit there. The key is kept encrypted and is never shown again.</p>
+            <p className="cs-hint">Needed only for the Claude models. Create the key at platform.claude.com, under API keys. That account pays for the use, so add credit and set a spending limit there. The key is kept encrypted and is never shown again. Demo needs no key and costs nothing.</p>
             <fieldset className="sub-choice" aria-label="AI model">
               {data.models.map((m) => (
                 <label key={m.id} className={form.model === m.id ? "on" : ""}>
@@ -111,13 +112,16 @@ export default function AiSettings() {
             <Switch checked={form.isEnabled} onChange={(v) => setForm((f) => ({ ...f, isEnabled: v }))} label="AI is on" hint="Off stops AI for all companies at once." />
             <div className="cs-actions">
               {dirty && <span className="cs-dirty">Unsaved changes</span>}
-              {data.hasSecret && !dirty && <Button variant="ghost" icon={PlugZap} loading={busy === "test"} onClick={test}>Test key</Button>}
+              {(data.hasSecret || demo) && !dirty && <Button variant="ghost" icon={PlugZap} loading={busy === "test"} onClick={test}>{demo ? "Test" : "Test key"}</Button>}
               <Button icon={Save} loading={busy === "save"} onClick={save}>Save AI settings</Button>
             </div>
+            {data.isEnabled && !data.hasSecret && !demo && !dirty && (
+              <p className="cs-result bad" role="status"><XCircle size={16} aria-hidden="true" /><span>No API key is saved, so AI stays off. Add a key, or choose Demo.</span></p>
+            )}
             {data.lastTestOn && !dirty && (
               <p className={`cs-result ${data.lastTestOk ? "ok" : "bad"}`} role="status">
                 {data.lastTestOk ? <CheckCircle2 size={16} aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
-                <span>{data.lastTestOk ? "The key works." : data.lastTestError} Tested {formatDateTime(data.lastTestOn)}.</span>
+                <span>{data.lastTestOk ? (demo ? "Demo mode works." : "The key works.") : data.lastTestError} Tested {formatDateTime(data.lastTestOn)}.</span>
               </p>
             )}
           </div>

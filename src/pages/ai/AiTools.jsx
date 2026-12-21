@@ -170,6 +170,7 @@ export default function AiTools() {
 
   return (
     <Page {...head}>
+      {status.demo && <Notice>Demo mode: results come from simple rules in the HRMS, not from AI. Writing keeps your own words and adds a greeting and closing.</Notice>}
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {/* Kept mounted, so a finished report or text isn't lost when looking at another tab. */}
       <div hidden={tab !== "report"}><Report /></div>

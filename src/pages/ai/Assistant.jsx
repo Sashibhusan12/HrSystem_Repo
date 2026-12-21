@@ -140,7 +140,7 @@ export default function Assistant() {
         />
         <Button type="submit" icon={SendHorizontal} disabled={busy || !text.trim()}>Ask</Button>
       </form>
-      <p className="ai-note">AI can make mistakes. Check important answers with HR.</p>
+      <p className="ai-note">{status.demo ? "Demo mode: answers come from simple rules in the HRMS, not from AI. English only." : "AI can make mistakes. Check important answers with HR."}</p>
 
       <ApplyLeaveModal open={!!form} initial={form?.initial} leaveTypes={form?.leaveTypes || []} onClose={() => setForm(null)} onSaved={submitted} />
     </div>
