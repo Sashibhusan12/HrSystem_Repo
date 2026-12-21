@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "../../styles/login.css";
+import BrandMark, { BRAND_NAME } from "../../components/BrandMark";
 const Login = () => {
   const navigate = useNavigate();
   const { login, sendOtp, verifyOtp, sendResetLink } = useAuth();
@@ -188,7 +189,7 @@ const Login = () => {
           {view === "login" && (
             <div>
               <h2 className="au-title">Sign in</h2>
-              <p className="au-sub">Use your work email to open HR Elite.</p>
+              <p className="au-sub">Use your work email to open {BRAND_NAME}.</p>
 
               <div className="au-switch" role="group" aria-label="Sign-in method">
                 <button type="button" className={`au-switch-btn ${mode === "password" ? "is-active" : ""}`}
@@ -440,14 +441,9 @@ export const AuthBrand = ({ title, body, bandLine }) => (
     <div>
       <div className="au-mark">
         <span className="au-mark-glyph" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
-            <line x1="3.5" y1="9" x2="20.5" y2="9" />
-            <line x1="9" y1="9" x2="9" y2="20.5" />
-            <path d="M12 15l2 2 4-4.5" />
-          </svg>
+          <BrandMark size={22} />
         </span>
-        <span className="au-mark-name">HR Elite</span>
+        <span className="au-mark-name">{BRAND_NAME}</span>
       </div>
       <p className="au-band-line">{bandLine}</p>
     </div>

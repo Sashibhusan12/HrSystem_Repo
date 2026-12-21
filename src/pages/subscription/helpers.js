@@ -51,7 +51,7 @@ export const openRazorpay = async (order) => {
       order_id: order.gatewayOrderId,
       amount: order.amountPaise,
       currency: order.currency,
-      name: "HR Elite",
+      name: "Staffique",
       description: `${order.planName} plan, ${planLength(order.durationMonths)}`,
       prefill: { email: order.email || "" },
       theme: { color: "#157A62" },

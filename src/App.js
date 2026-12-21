@@ -100,6 +100,7 @@ import MyLeave from "./pages/ess/MyLeave";
 import MyPayslips from "./pages/ess/MyPayslips";
 import MyProfile from "./pages/ess/MyProfile";
 import TeamApprovals from "./pages/ess/TeamApprovals";
+import BrandMark, { BRAND_NAME } from "./components/BrandMark";
 
 // ═══════════════════════════════════════════════════
 // ICON MAP
@@ -346,11 +347,11 @@ const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
         <div className="sidebar-header">
           <Link to="/app" className="sidebar-brand" onClick={() => setMobileOpen(false)}>
             <div className="sidebar-brand-icon">
-              <BarChart2 size={17} strokeWidth={2.5} />
+              <BrandMark size={22} />
             </div>
             {!collapsed && (
               <div className="sidebar-brand-text">
-                <span className="sidebar-brand-title">HR Elite</span>
+                <span className="sidebar-brand-title">{BRAND_NAME}</span>
                 <span className="sidebar-brand-sub">Enterprise Suite</span>
               </div>
             )}
