@@ -9,6 +9,11 @@ import {
 } from "../../components/hrms";
 import useLookups from "./useLookups";
 import ApplyLeaveModal from "./ApplyLeaveModal";
+import { errorMessage } from "../../services/http";
+import {
+  LeaveDatesCell, sessionLabel, AttachmentChip, AttachmentsModal, DocNeededModal, isDocNeededError, Segmented,
+} from "../ess/leave/leaveShared";
+import { CompOffApprovals } from "../ess/leave/CompOff";
 
 const STATUS_TABS = [
   { value: "Pending", label: "Pending" },
@@ -27,8 +32,13 @@ const ACTIONS = {
 
 export const leaveRange = (r) =>
   r.fromDate === r.toDate || formatDate(r.fromDate) === formatDate(r.toDate)
-    ? `${formatDate(r.fromDate)}${r.isHalfDay ? " (half)" : ""}`
+    ? `${formatDate(r.fromDate)}${r.isHalfDay ? ` (${(sessionLabel(r) || "half").toLowerCase()})` : ""}`
     : `${formatDate(r.fromDate)} – ${formatDate(r.toDate)}`;
+
+const VIEWS = [
+  { value: "leave", label: "Leave requests" },
+  { value: "compoff", label: "Comp-off requests" },
+];
 
 /** Leave request emails go to HR and the manager together; managers decide in Team Approvals. */
 export default function LeaveRequests() {
@@ -36,7 +46,10 @@ export default function LeaveRequests() {
 }
 
 function AllRequests() {
+  const [view, setView] = useState("leave");
   const [status, setStatus] = useState("Pending");
+  const [filesFor, setFilesFor] = useState(null);
+  const [docNeeded, setDocNeeded] = useState(null); // { request, message }
   const [filters, setFilters] = useState({ leaveTypeId: "", departmentId: "", fromDate: "", toDate: "" });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -75,6 +88,11 @@ function AllRequests() {
       setAction(null);
       reload();
     } catch (err) {
+      if (action.type === "approve" && isDocNeededError(err)) {
+        setDocNeeded({ request: action.row, message: errorMessage(err) });
+        setAction(null);
+        return;
+      }
       notifyError(err, `${cfg.label} failed.`);
     }
   };
@@ -91,6 +109,8 @@ function AllRequests() {
         { header: "From", value: (r) => (r.fromDate || "").slice(0, 10) },
         { header: "To", value: (r) => (r.toDate || "").slice(0, 10) },
         { header: "Days", value: (r) => r.days },
+        { header: "Half Day", value: (r) => sessionLabel(r) || "" },
+        { header: "Files", value: (r) => r.attachmentCount ?? 0 },
         { header: "Status", value: (r) => r.status },
         { header: "Reason", value: (r) => r.reason || "" },
         { header: "Approver", value: (r) => r.approverName || "" },
@@ -125,13 +145,14 @@ function AllRequests() {
         </>
       ),
     },
-    { key: "dates", header: "Dates", render: leaveRange },
+    { key: "dates", header: "Dates", render: (r) => <LeaveDatesCell request={r} /> },
     { key: "days", header: "Days", align: "right", render: (r) => formatNumber(r.days, 1) },
     {
       key: "reason",
       header: "Reason",
       render: (r) => (r.reason ? <span title={r.reason}>{r.reason.length > 40 ? `${r.reason.slice(0, 40)}…` : r.reason}</span> : <span className="hx-muted">—</span>),
     },
+    { key: "files", header: "Files", render: (r) => <AttachmentChip count={r.attachmentCount} onClick={() => setFilesFor(r)} /> },
     {
       key: "status",
       header: "Status",
@@ -178,6 +199,9 @@ function AllRequests() {
         </>
       }
     >
+      <Segmented label="Request type" options={VIEWS} value={view} onChange={setView} />
+
+      {view === "compoff" ? <CompOffApprovals /> : (<>
       <Tabs tabs={STATUS_TABS} value={status} onChange={(v) => { setPage(1); setStatus(v); }} />
 
       <Toolbar>
@@ -215,6 +239,7 @@ function AllRequests() {
           <Pager page={data?.pageNumber || page} totalPages={data?.totalPages} totalCount={data?.totalRecords} onChange={setPage} />
         </div>
       </Card>
+      </>)}
 
       <ConfirmModal
         open={!!action}
@@ -229,6 +254,18 @@ function AllRequests() {
         withRemarks={action?.type !== "cancel"}
         onConfirm={runAction}
         onClose={() => setAction(null)}
+      />
+
+      <AttachmentsModal
+        request={filesFor}
+        canUpload
+        onClose={() => setFilesFor(null)}
+        onChanged={() => reload()}
+      />
+      <DocNeededModal
+        info={docNeeded}
+        onClose={() => setDocNeeded(null)}
+        onOpenFiles={() => { setFilesFor(docNeeded.request); setDocNeeded(null); }}
       />
 
       <ApplyLeaveModal

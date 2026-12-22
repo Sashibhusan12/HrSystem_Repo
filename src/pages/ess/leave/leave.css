@@ -1,0 +1,138 @@
+/* Leave, comp-off and holiday screens (on top of the hx- UI kit). Colours come from theme variables only. */
+
+/* ── Gradient page header ─────────────────────────────────────────── */
+.lv-hero {
+  display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem 1.5rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--c-pine) 0%, var(--c-pine-2) 55%, color-mix(in srgb, var(--c-jade) 55%, var(--c-pine)) 100%);
+  color: var(--c-pine-ink);
+  box-shadow: var(--shadow-raise);
+}
+.lv-hero-eyebrow { font-size: .82rem; font-weight: 600; color: var(--c-pine-ink-2); margin-bottom: .15rem; }
+.lv-hero-title { margin: 0; font-size: 1.6rem; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+.lv-hero-sub { margin: .3rem 0 0; font-size: .9rem; color: var(--c-pine-ink-2); max-width: 62ch; }
+.lv-hero-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.lv-hero .hx-btn-ghost {
+  background: color-mix(in srgb, #fff 10%, transparent); color: #fff;
+  border-color: color-mix(in srgb, #fff 28%, transparent);
+}
+.lv-hero .hx-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, #fff 18%, transparent); border-color: color-mix(in srgb, #fff 45%, transparent); }
+@media (max-width: 640px) {
+  .lv-hero { padding: 1.1rem 1rem; }
+  .lv-hero-title { font-size: 1.3rem; }
+  .lv-hero-actions { width: 100%; }
+  .lv-hero-actions .hx-btn { flex: 1 1 auto; }
+}
+
+/* ── Segmented control ────────────────────────────────────────────── */
+.lv-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--r-sm); background: var(--c-sunken); box-shadow: inset 0 0 0 1px var(--c-line); }
+.lv-seg button {
+  text-transform: none; letter-spacing: 0;
+  border: 0; background: transparent; color: var(--c-ink-2); font: inherit; font-size: .85rem; font-weight: 600;
+  padding: .45rem .9rem; border-radius: var(--r-xs); cursor: pointer; min-height: 34px;
+}
+.lv-seg button:hover { color: var(--c-ink); }
+.lv-seg button[aria-pressed="true"] { background: var(--c-surface); color: var(--c-jade); box-shadow: 0 1px 2px rgba(0,0,0,.08), inset 0 0 0 1px var(--c-line); }
+.lv-seg.block { display: flex; width: 100%; }
+.lv-seg.block button { flex: 1; }
+
+/* ── Balance cards ────────────────────────────────────────────────── */
+.lv-bal-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.lv-bal {
+  --tone: var(--c-jade); --tone-soft: var(--c-jade-soft);
+  display: flex; flex-direction: column; gap: .35rem;
+  padding: .95rem 1rem; border-radius: var(--r-md);
+  background: var(--c-surface); border: 1px solid var(--c-line);
+}
+.lv-bal.t1 { --tone: var(--c-sky);     --tone-soft: var(--c-sky-soft); }
+.lv-bal.t2 { --tone: var(--c-plum);    --tone-soft: var(--c-plum-soft); }
+.lv-bal.t3 { --tone: var(--c-saffron); --tone-soft: var(--c-saffron-soft); }
+.lv-bal.t4 { --tone: var(--c-orange);  --tone-soft: var(--c-orange-soft); }
+.lv-bal-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.lv-bal-name { font-size: .8rem; font-weight: 700; color: var(--tone); background: var(--tone-soft); padding: 2px 9px; border-radius: 8px; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-bal-of { font-size: .78rem; color: var(--c-ink-3); white-space: nowrap; }
+.lv-bal-value { font-size: 1.75rem; font-weight: 700; color: var(--c-ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lv-bal-label { font-size: .78rem; color: var(--c-ink-3); }
+.lv-meter { height: 7px; border-radius: 99px; background: var(--c-sunken); box-shadow: inset 0 0 0 1px var(--c-line); overflow: hidden; }
+.lv-meter > span { display: block; height: 100%; border-radius: 99px; background: var(--tone); }
+.lv-bal-foot { font-size: .78rem; color: var(--c-ink-2); }
+
+/* ── Notes inside modals ──────────────────────────────────────────── */
+.lv-note { font-size: .84rem; padding: .6rem .8rem; border-radius: var(--r-sm); border: 1px solid var(--c-line); background: var(--c-sunken); color: var(--c-ink-2); line-height: 1.45; }
+.lv-note strong { color: var(--c-ink); }
+.lv-note.ok { background: var(--c-jade-soft); border-color: color-mix(in srgb, var(--c-jade) 30%, transparent); color: var(--c-ink); }
+.lv-note.warn { background: var(--c-saffron-soft); border-color: color-mix(in srgb, var(--c-saffron) 35%, transparent); color: var(--c-ink); }
+.lv-note.error { background: var(--c-rose-soft); border-color: color-mix(in srgb, var(--c-rose) 35%, transparent); color: var(--c-rose); }
+.lv-note.error strong { color: var(--c-rose); }
+.lv-stack { display: flex; flex-direction: column; gap: .8rem; }
+
+/* ── File picker and attachment list ──────────────────────────────── */
+.lv-drop {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+  padding: .7rem .85rem; border-radius: var(--r-sm);
+  border: 1.5px dashed var(--c-line-strong); background: var(--c-surface);
+  font-size: .84rem; color: var(--c-ink-2);
+}
+.lv-drop.need { border-color: color-mix(in srgb, var(--c-saffron) 60%, transparent); }
+.lv-drop input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lv-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.lv-file {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .5rem .65rem; border-radius: var(--r-sm); border: 1px solid var(--c-line); background: var(--c-surface);
+  font-size: .85rem;
+}
+.lv-file-icon { color: var(--c-jade); flex: none; }
+.lv-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
+.lv-file-meta { font-size: .76rem; color: var(--c-ink-3); white-space: nowrap; }
+.lv-file-actions { display: flex; gap: .3rem; flex: none; }
+.lv-preview { display: flex; justify-content: center; background: var(--c-sunken); border-radius: var(--r-sm); padding: .5rem; }
+.lv-preview img { max-width: 100%; max-height: 60vh; border-radius: var(--r-xs); }
+.lv-preview iframe { width: 100%; height: 60vh; border: 0; border-radius: var(--r-xs); background: #fff; }
+
+/* Small count chip used in tables (attachments). */
+.lv-chip-btn {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--c-line-strong);
+  background: var(--c-surface); color: var(--c-ink-2); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+}
+.lv-chip-btn:hover { color: var(--c-jade); border-color: var(--c-jade); }
+.lv-chip-btn.has { color: var(--c-jade); background: var(--c-jade-soft); border-color: transparent; }
+
+/* Session tag next to a half-day request. */
+.lv-session { display: inline-block; margin-top: 2px; font-size: .72rem; font-weight: 600; color: var(--c-orange); background: var(--c-orange-soft); padding: 1px 7px; border-radius: 6px; }
+
+/* Document-needed dialog */
+.lv-block { display: flex; gap: .9rem; align-items: flex-start; }
+.lv-block-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--c-saffron); background: var(--c-saffron-soft); }
+.lv-block-title { font-weight: 700; color: var(--c-ink); margin-bottom: .2rem; }
+.lv-block-text { font-size: .88rem; color: var(--c-ink-2); line-height: 1.5; }
+
+/* Comp-off expiry text */
+.lv-expiry-soon { color: var(--c-saffron); }
+.lv-expired { color: var(--c-ink-3); text-decoration: line-through; }
+
+/* Leave type rule chips */
+.lv-rule { display: inline-block; font-size: .74rem; font-weight: 600; padding: 1px 8px; border-radius: 6px; color: var(--c-ink-2); background: var(--c-sunken); box-shadow: inset 0 0 0 1px var(--c-line); white-space: nowrap; }
+.lv-rule.on { color: var(--c-jade); background: var(--c-jade-soft); box-shadow: none; }
+.lv-rule.co { color: var(--c-saffron); background: var(--c-saffron-soft); box-shadow: none; }
+.lv-form-rule { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: .5rem .8rem; align-items: center; padding: .65rem .8rem; border-radius: var(--r-sm); border: 1px solid var(--c-line); background: var(--c-surface); }
+.lv-form-rule .hx-help { grid-column: 1 / -1; font-size: .76rem; color: var(--c-ink-3); }
+@media (max-width: 560px) { .lv-form-rule { grid-template-columns: 1fr; } }
+.lv-checks { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+
+/* Result list (create default types) */
+.lv-codes { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+
+/* Holiday type chips */
+.hol-type { display: inline-block; font-size: .74rem; font-weight: 700; padding: 2px 9px; border-radius: 8px; white-space: nowrap; color: var(--c-ink-2); background: var(--c-sunken); box-shadow: inset 0 0 0 1px var(--c-line); }
+.hol-type.national { color: var(--c-sky); background: var(--c-sky-soft); box-shadow: none; }
+.hol-type.festival { color: var(--c-saffron); background: var(--c-saffron-soft); box-shadow: none; }
+.hol-type.optional { color: var(--c-plum); background: var(--c-plum-soft); box-shadow: none; }
+
+/* Branch picker (HR holiday form) */
+.hol-branch-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .35rem .8rem;
+  max-height: 220px; overflow: auto; padding: .6rem .75rem;
+  border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface);
+}

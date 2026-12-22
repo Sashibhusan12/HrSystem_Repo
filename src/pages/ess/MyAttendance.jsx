@@ -1,100 +1,92 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { CheckCircle2, AlarmClock, CircleSlash, Plane, MinusCircle, Timer, Download, PencilLine } from "lucide-react";
 import {
-  Page, Card, Grid, StatCard, Toolbar, Field, Select, Spinner, Empty,
-  MONTHS, yearOptions, parseDate, formatTime, minutesToHm, toISODate, formatNumber,
+  Page, Card, Grid, StatCard, Toolbar, Field, Select, Spinner, Button, Tabs, useApi,
+  MONTHS, yearOptions, formatNumber, toISODate,
 } from "../../components/hrms";
-import { CheckCircle2, AlarmClock, CircleSlash, Plane, MinusCircle, TrendingDown } from "lucide-react";
 import { attendanceApi } from "../../services/hrmsApi";
-import { useEssApi, NotLinked, PunchCard } from "./essShared";
+import { errorMessage } from "../../services/http";
+import { attendanceSessionsApi, wallDate, isoDay, addDays, hoursText } from "../../services/attendanceSessionsApi";
+import { useEssApi, NotLinked } from "./essShared";
+import TodayPanel from "./attendance/TodayPanel";
+import MonthCalendar from "./attendance/MonthCalendar";
+import DayDrawer from "./attendance/DayDrawer";
+import HistoryList from "./attendance/HistoryList";
+import MyCorrections from "./attendance/MyCorrections";
+import CorrectionModal from "./attendance/CorrectionModal";
+import ExportModal from "./attendance/ExportModal";
 import "./ess.css";
+import "./attendance/attendance.css";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const LEGEND = [
-  ["P", "Present"], ["L", "Late"], ["HD", "Half day"], ["A", "Absent"],
-  ["LV", "Leave"], ["H", "Holiday"], ["WO", "Weekly off"],
-];
-
-const MonthCalendar = ({ month }) => {
-  const todayIso = toISODate(new Date());
-  const cells = useMemo(() => {
-    const days = month?.days || [];
-    if (days.length === 0) return [];
-    const byDay = Object.fromEntries((month.cells || []).map((c) => [c.day, c]));
-    const first = parseDate(days[0].date);
-    const blanks = Array.from({ length: first ? first.getDay() : 0 }, (_, i) => ({ blank: true, key: `b${i}` }));
-    return [
-      ...blanks,
-      ...days.map((d) => ({ ...d, cell: byDay[d.day] || {}, key: d.day })),
-    ];
-  }, [month]);
-
-  if (cells.length === 0) return <Empty>No attendance data for this month.</Empty>;
-
-  return (
-    <>
-      <div className="ess-cal">
-        {WEEKDAYS.map((w) => <div key={w} className="ess-cal-head">{w}</div>)}
-        {cells.map((c) => {
-          if (c.blank) return <div key={c.key} className="ess-cal-cell blank" aria-hidden="true" />;
-          const code = c.cell.code || "";
-          const isToday = toISODate(parseDate(c.date)) === todayIso;
-          return (
-            <div
-              key={c.key}
-              className={`ess-cal-cell ${code ? `c-${code}` : ""} ${isToday ? "today" : ""}`}
-              title={c.holidayName || undefined}
-            >
-              <div className="ess-cal-day">
-                <span>{c.day}</span>
-                {code && <span className={`ess-code ess-code-${code}`}>{code}</span>}
-              </div>
-              {c.cell.checkIn && (
-                <div className="ess-cal-time">
-                  {formatTime(c.cell.checkIn)}{c.cell.checkOut ? ` – ${formatTime(c.cell.checkOut)}` : ""}
-                </div>
-              )}
-              {c.cell.workMinutes > 0 && <div className="ess-cal-time">{minutesToHm(c.cell.workMinutes)}</div>}
-              {c.isHoliday && c.holidayName && <div className="ess-cal-time">{c.holidayName}</div>}
-            </div>
-          );
-        })}
-      </div>
-      <div className="ess-legend" style={{ marginTop: ".9rem" }}>
-        {LEGEND.map(([code, label]) => (
-          <span key={code}><span className={`ess-code ess-code-${code}`}>{code}</span>{label}</span>
-        ))}
-      </div>
-    </>
-  );
+const pad = (n) => String(n).padStart(2, "0");
+const monthRange = (year, month, todayIso) => {
+  const from = `${year}-${pad(month)}-01`;
+  const end = `${year}-${pad(month)}-${pad(new Date(year, month, 0).getDate())}`;
+  return { from, to: end > todayIso ? todayIso : end };
 };
 
 export default function MyAttendance() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const local = new Date();
+  const [year, setYear] = useState(local.getFullYear());
+  const [month, setMonth] = useState(local.getMonth() + 1);
+  const [tab, setTab] = useState("calendar");
+  const [openDay, setOpenDay] = useState(null);
+  const [ask, setAsk] = useState(null);         // { date, sessionId } while the correction form is open
+  const [exporting, setExporting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [range, setRange] = useState(() => monthRange(local.getFullYear(), local.getMonth() + 1, toISODate(local)));
 
   const today = useEssApi(() => attendanceApi.myToday(), []);
   const monthData = useEssApi(() => attendanceApi.myMonth(year, month), [year, month]);
+  const settings = useApi(() => attendanceSessionsApi.settings(), [], { silent: true });
+
+  // Company time from the server (falls back to the browser clock).
+  const serverNow = today.data?.serverNow;
+  const offsetMs = useMemo(() => {
+    const s = wallDate(serverNow);
+    return s ? s.getTime() - Date.now() : 0;
+  }, [serverNow]);
+  const getNow = useCallback(() => new Date(Date.now() + offsetMs), [offsetMs]);
+  const todayIso = isoDay(serverNow) || toISODate(local);
+  const exportRange = useMemo(() => monthRange(year, month, todayIso), [year, month, todayIso]);
+
+  const backDays = settings.data?.correctionBackDays ?? null;
+  const minAskDate = backDays !== null ? addDays(todayIso, -Number(backDays)) : null;
+  const canAskFor = (d) => !!d && d <= todayIso && (!minAskDate || d >= minAskDate);
+
+  const closeDay = useCallback(() => setOpenDay(null), []);
 
   if (today.notLinked || monthData.notLinked) return <NotLinked />;
 
   const reloadAll = async () => {
     await today.reload();
-    if (year === now.getFullYear() && month === now.getMonth() + 1) await monthData.reload();
+    if (`${year}-${pad(month)}` === todayIso.slice(0, 7)) await monthData.reload();
+    setReloadKey((k) => k + 1);
   };
 
-  const s = monthData.data?.summary || {};
+  const m = monthData.data;
+  const s = m?.summary || {};
 
   return (
-    <Page eyebrow="My Workspace" title="My Attendance" subtitle="Check in and out, and review your monthly attendance.">
+    <Page
+      eyebrow="My Workspace"
+      title="My Attendance"
+      subtitle="Check in and out, see every session, and ask for a correction."
+      actions={
+        <>
+          <Button variant="ghost" icon={Download} onClick={() => setExporting(true)}>Export</Button>
+          <Button variant="ghost" icon={PencilLine} onClick={() => setAsk({ date: todayIso })}>Ask for correction</Button>
+        </>
+      }
+    >
       <div className="hx-grid ess-split">
-        <PunchCard today={today.data} loading={today.loading} onChanged={reloadAll} />
+        <TodayPanel today={today.data} loading={today.loading} error={today.error} onChanged={reloadAll} />
 
         <Card title="Month summary">
           <Toolbar>
             <Field label="Month">
               <Select value={month} onChange={(e) => setMonth(Number(e.target.value))}
-                options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} />
+                options={MONTHS.map((name, i) => ({ value: i + 1, label: name }))} />
             </Field>
             <Field label="Year">
               <Select value={year} onChange={(e) => setYear(Number(e.target.value))} options={yearOptions(3, 0)} />
@@ -106,14 +98,83 @@ export default function MyAttendance() {
             <StatCard icon={MinusCircle} label="Half day" value={s.halfDay ?? 0} color="var(--c-orange)" />
             <StatCard icon={CircleSlash} label="Absent" value={s.absent ?? 0} color="var(--c-rose)" />
             <StatCard icon={Plane} label="Leave" value={formatNumber(s.leave ?? 0, 1)} color="var(--c-sky)" />
-            <StatCard icon={TrendingDown} label="Loss of pay" value={formatNumber(s.lopDays ?? 0, 1)} hint="days" color="var(--c-rose)" />
+            <StatCard
+              icon={Timer}
+              label="Total hours"
+              value={hoursText(m?.totalWorkedMinutes ?? 0)}
+              hint={Number(s.lopDays) > 0 ? `Loss of pay: ${formatNumber(s.lopDays, 1)} days` : undefined}
+              color="var(--c-jade)"
+            />
           </Grid>
         </Card>
       </div>
 
-      <Card title="Calendar">
-        {monthData.loading && !monthData.data ? <Spinner /> : <MonthCalendar month={monthData.data} />}
-      </Card>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "calendar", label: "Calendar" },
+          { value: "list", label: "List" },
+          { value: "corrections", label: "My corrections" },
+        ]}
+      />
+
+      {tab === "calendar" && (
+        <Card
+          title={`${MONTHS[month - 1]} ${year}`}
+          actions={<span className="hx-muted" style={{ textTransform: "none", letterSpacing: 0, fontSize: ".78rem" }}>Click a day to see its sessions</span>}
+        >
+          {monthData.loading && !m ? (
+            <Spinner />
+          ) : monthData.error && !m ? (
+            <div className="att-alert" role="alert">{errorMessage(monthData.error, "Could not load this month.")}</div>
+          ) : (
+            <MonthCalendar month={m} todayIso={todayIso} selected={openDay} onPick={setOpenDay} />
+          )}
+        </Card>
+      )}
+
+      {tab === "list" && (
+        <Card>
+          <HistoryList range={range} onRangeChange={setRange} todayIso={todayIso} onOpenDay={setOpenDay} reloadKey={reloadKey} />
+        </Card>
+      )}
+
+      {tab === "corrections" && (
+        <Card>
+          <MyCorrections onAsk={() => setAsk({ date: todayIso })} reloadKey={reloadKey} onChanged={() => setReloadKey((k) => k + 1)} />
+        </Card>
+      )}
+
+      {openDay && (
+        <DayDrawer
+          date={openDay}
+          reloadKey={reloadKey}
+          canAsk={canAskFor(openDay)}
+          askHint={backDays !== null ? `You can ask for corrections only for the last ${backDays} day(s).` : "You cannot ask for this day."}
+          onAsk={(sessionId) => setAsk({ date: openDay, sessionId })}
+          onClose={closeDay}
+        />
+      )}
+
+      <CorrectionModal
+        open={!!ask}
+        date={ask?.date}
+        sessionId={ask?.sessionId}
+        todayIso={todayIso}
+        getNow={getNow}
+        backDays={backDays}
+        onClose={() => setAsk(null)}
+        onSaved={() => { setAsk(null); setReloadKey((k) => k + 1); }}
+      />
+
+      <ExportModal
+        open={exporting}
+        initialRange={exportRange}
+        todayIso={todayIso}
+        employee={m}
+        onClose={() => setExporting(false)}
+      />
     </Page>
   );
 }

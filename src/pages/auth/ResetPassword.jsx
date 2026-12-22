@@ -4,6 +4,9 @@ import { useAuth } from "../../context/AuthContext";
 import { AuthBrand, EyeIcon } from "./Login";
 import "../../styles/login.css";
 import "../../styles/ResetPassword.css";
+import "./authExtra.css";
+
+const MIN_LENGTH = 6; // same rule as the API (reset-password and change-password)
 
 export default function ResetPassword() {
   const { resetPassword } = useAuth();
@@ -20,6 +23,7 @@ export default function ResetPassword() {
   const [focused, setFocused] = useState(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
   const [shake, setShake] = useState(false);
 
@@ -31,7 +35,7 @@ export default function ResetPassword() {
     const hasNumber = /[0-9]/.test(pwd);
     const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
     const score = [hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
-    if (pwd.length < 6) return { label: "Too short", level: 0, color: "#ef4444" };
+    if (pwd.length < MIN_LENGTH) return { label: "Too short", level: 0, color: "#ef4444" };
     if (score <= 2) return { label: "Weak", level: 1, color: "#f97316" };
     if (score === 3) return { label: "Good", level: 2, color: "#eab308" };
     if (score === 4 && pwd.length >= 10) return { label: "Strong", level: 3, color: "#22c55e" };
@@ -60,8 +64,8 @@ export default function ResetPassword() {
       triggerShake();
       return;
     }
-    if (strength?.level < 1) {
-      setError("This password is too short. Use at least 6 characters.");
+    if (newPassword.length < MIN_LENGTH) {
+      setError(`This password is too short. Use at least ${MIN_LENGTH} characters.`);
       triggerShake();
       return;
     }
@@ -75,6 +79,7 @@ export default function ResetPassword() {
         return;
       }
       setSuccess(true);
+      setSuccessMessage(result.message || "");
       setTimeout(() => navigate("/"), 3000);
     } finally {
       setLoading(false);
@@ -111,7 +116,7 @@ export default function ResetPassword() {
               The reset link is missing its email or token, usually because it was copied only in part.
               Go back to sign in and choose "Forgot password?" to get a new one.
             </p>
-            <button type="button" className="au-btn au-btn-ghost" onClick={() => navigate("/login")}>
+            <button type="button" className="au-btn au-btn-ghost" onClick={() => navigate("/")}>
               Back to sign in
             </button>
           </div>
@@ -127,7 +132,7 @@ export default function ResetPassword() {
             </div>
             <h2 className="au-title">Password updated</h2>
             <p className="au-sub">
-              Your new password is saved. Taking you to sign in in 3 seconds.
+              {successMessage || "Your new password is saved."} Taking you to sign in in 3 seconds.
             </p>
             <div className="rp-redirect-track" aria-hidden="true">
               <div className="rp-redirect-fill" />
@@ -162,7 +167,7 @@ export default function ResetPassword() {
                     type={showNew ? "text" : "password"}
                     className="au-input has-toggle"
                     autoComplete="new-password"
-                    aria-describedby={newPassword && strength ? "rp-strength" : undefined}
+                    aria-describedby={newPassword && strength ? "rp-min rp-strength" : "rp-min"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     onFocus={() => setFocused("new")}
@@ -175,6 +180,9 @@ export default function ResetPassword() {
                     <EyeIcon open={showNew} />
                   </button>
                 </div>
+                <p id="rp-min" className={`rp-rule ${newPassword && newPassword.length < MIN_LENGTH ? "is-bad" : ""}`} style={{ margin: "6px 0 0" }}>
+                  Use at least {MIN_LENGTH} characters.
+                </p>
 
                 {/* Strength bar */}
                 {newPassword && strength && (
@@ -189,13 +197,13 @@ export default function ResetPassword() {
 
               {/* Requirements checklist */}
               {newPassword && (() => {
+                // Only the length is required (API rule); the rest make the password stronger.
                 const reqs = [
-                  { label: "8+ characters", met: newPassword.length >= 8 },
-                  { label: "Uppercase letter", met: /[A-Z]/.test(newPassword) },
-                  { label: "Lowercase letter", met: /[a-z]/.test(newPassword) },
-                  { label: "Number", met: /[0-9]/.test(newPassword) },
-                  { label: "Special character", met: /[^A-Za-z0-9]/.test(newPassword) },
-                  { label: "At least 6 characters", met: newPassword.length >= 6 },
+                  { label: `At least ${MIN_LENGTH} characters (needed)`, met: newPassword.length >= MIN_LENGTH },
+                  { label: "Uppercase letter (better)", met: /[A-Z]/.test(newPassword) },
+                  { label: "Lowercase letter (better)", met: /[a-z]/.test(newPassword) },
+                  { label: "Number (better)", met: /[0-9]/.test(newPassword) },
+                  { label: "Special character (better)", met: /[^A-Za-z0-9]/.test(newPassword) },
                 ];
                 return (
                   <ul className="rp-reqs" aria-label="Password checklist">

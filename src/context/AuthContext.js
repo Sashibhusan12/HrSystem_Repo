@@ -33,6 +33,8 @@ export const AuthProvider = ({ children }) => {
       (error) => {
         const status = error.response?.status;
         if (status === 401 || status === 403) {
+          // Tell the sign-in page why the user is back there (shown once).
+          if (status === 401 && localStorage.getItem("token")) sessionStorage.setItem("hrms.sessionEnded", "1");
           if (logoutRef.current) logoutRef.current();
         }
         return Promise.reject(error);

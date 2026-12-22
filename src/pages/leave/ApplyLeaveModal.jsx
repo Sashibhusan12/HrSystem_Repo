@@ -6,7 +6,7 @@ import {
 } from "../../components/hrms";
 import { employeeOptions } from "./useLookups";
 
-const EMPTY = { employeeId: "", leaveTypeId: "", fromDate: "", toDate: "", isHalfDay: false, reason: "" };
+const EMPTY = { employeeId: "", leaveTypeId: "", fromDate: "", toDate: "", isHalfDay: false, halfDaySession: "First", reason: "" };
 
 /**
  * Apply leave. Pass `employees` to apply on someone's behalf (HR);
@@ -86,6 +86,7 @@ export default function ApplyLeaveModal({ open, employees, leaveTypes, onClose, 
         fromDate: form.fromDate,
         toDate: form.toDate,
         isHalfDay: !!(sameDay && form.isHalfDay),
+        halfDaySession: sameDay && form.isHalfDay ? form.halfDaySession : undefined,
         reason: form.reason || null,
       });
       notifySuccess(`Leave applied for ${formatNumber(res?.days ?? preview?.days ?? 0, 1)} day(s).`);
@@ -126,6 +127,15 @@ export default function ApplyLeaveModal({ open, employees, leaveTypes, onClose, 
         </Field>
       </div>
       {sameDay && <Checkbox label="Half day" checked={form.isHalfDay} onChange={set("isHalfDay")} />}
+      {sameDay && form.isHalfDay && (
+        <Field label="Which half">
+          <Select
+            value={form.halfDaySession}
+            onChange={set("halfDaySession")}
+            options={[{ value: "First", label: "First half" }, { value: "Second", label: "Second half" }]}
+          />
+        </Field>
+      )}
       <Field label="Reason">
         <TextArea value={form.reason} onChange={set("reason")} placeholder="Optional" maxLength={500} />
       </Field>
@@ -142,6 +152,11 @@ export default function ApplyLeaveModal({ open, employees, leaveTypes, onClose, 
                   <span className="hx-muted">· Available: <b>{formatNumber(preview.available, 1)}</b></span>
                 )}
               </div>
+              {preview.attachmentRequired && (
+                <div style={{ marginTop: ".35rem", color: "var(--c-saffron)" }}>
+                  Document needed for this leave. Add it from Leave Requests (Files) before approving.
+                </div>
+              )}
               {preview.excludedDates?.length > 0 && (
                 <div className="hx-muted" style={{ marginTop: ".35rem", fontSize: ".78rem" }}>
                   Excluded: {preview.excludedDates.map((d) => `${formatDate(d.date)} (${d.reason})`).join(", ")}

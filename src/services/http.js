@@ -18,6 +18,8 @@ http.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
+      // Tell the sign-in page why the user is back there (shown once).
+      if (localStorage.getItem("token")) sessionStorage.setItem("hrms.sessionEnded", "1");
       ["user", "token", "tenantId", "role"].forEach((k) => localStorage.removeItem(k));
       if (window.location.pathname !== "/") window.location.href = "/";
     }

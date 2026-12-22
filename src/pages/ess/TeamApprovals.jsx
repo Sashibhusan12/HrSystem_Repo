@@ -7,6 +7,11 @@ import {
 import { leaveApi } from "../../services/hrmsApi";
 import { toPaged } from "../../services/paging";
 import { useEssApi, NotLinked } from "./essShared";
+import {
+  LeaveDatesCell, leaveDates, AttachmentChip, AttachmentsModal, DocNeededModal, isDocNeededError, Segmented,
+} from "./leave/leaveShared";
+import { CompOffApprovals } from "./leave/CompOff";
+import { errorMessage } from "../../services/http";
 
 const TABS = [
   { value: "Pending", label: "Pending" },
@@ -16,10 +21,12 @@ const TABS = [
 ];
 const PAGE_SIZE = 20;
 
-const dateRange = (r) => {
-  const same = String(r.fromDate).slice(0, 10) === String(r.toDate).slice(0, 10);
-  return same ? formatDate(r.fromDate) : `${formatDate(r.fromDate)} – ${formatDate(r.toDate)}`;
-};
+const dateRange = leaveDates;
+
+const VIEWS = [
+  { value: "leave", label: "Leave requests" },
+  { value: "compoff", label: "Comp-off requests" },
+];
 
 const NotAvailable = () => (
   <Page eyebrow="My Workspace" title="Team Approvals">
@@ -33,7 +40,23 @@ const NotAvailable = () => (
 );
 
 function Approvals() {
+  const [view, setView] = useState("leave");
+  return (
+    <Page
+      eyebrow="My Workspace"
+      title="Team Approvals"
+      subtitle={isHrRole() ? "Leave and comp-off requests from all employees." : "Leave and comp-off requests from people who report to you."}
+    >
+      <Segmented label="Request type" options={VIEWS} value={view} onChange={setView} />
+      {view === "leave" ? <LeaveApprovals /> : <CompOffApprovals />}
+    </Page>
+  );
+}
+
+function LeaveApprovals() {
   const [status, setStatus] = useState("Pending");
+  const [filesFor, setFilesFor] = useState(null);
+  const [docNeeded, setDocNeeded] = useState(null); // { request, message }
   const [action, setAction] = useState(null); // { kind: "approve" | "reject", request }
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -68,6 +91,11 @@ function Approvals() {
       setAction(null);
       reload();
     } catch (err) {
+      if (kind === "approve" && isDocNeededError(err)) {
+        setAction(null);
+        setDocNeeded({ request, message: errorMessage(err) });
+        return;
+      }
       notifyError(err, `Could not ${kind} the request.`);
     }
   };
@@ -77,9 +105,10 @@ function Approvals() {
       <>{r.fullName}<span className="hx-sub">{[r.employeeCode, r.departmentName].filter(Boolean).join(" · ")}</span></>
     ) },
     { key: "leaveTypeName", header: "Type", render: (r) => <>{r.leaveTypeName}{r.isPaid === false && <span className="hx-sub">Unpaid</span>}</> },
-    { key: "dates", header: "Dates", render: (r) => <>{dateRange(r)}{r.isHalfDay && <span className="hx-sub">Half day</span>}</> },
+    { key: "dates", header: "Dates", render: (r) => <LeaveDatesCell request={r} /> },
     { key: "days", header: "Days", align: "right" },
     { key: "reason", header: "Reason", render: (r) => r.reason || "—" },
+    { key: "files", header: "Files", render: (r) => <AttachmentChip count={r.attachmentCount} onClick={() => setFilesFor(r)} /> },
     { key: "status", header: "Status", render: (r) => (
       <>
         <Badge status={r.status} />
@@ -99,11 +128,7 @@ function Approvals() {
   const req = action?.request;
 
   return (
-    <Page
-      eyebrow="My Workspace"
-      title="Team Approvals"
-      subtitle={isHrRole() ? "Leave requests from all employees." : "Leave requests from people who report to you."}
-    >
+    <>
       <Tabs tabs={TABS} value={status} onChange={(v) => { setPage(1); setStatus(v); }} />
       <Toolbar>
         <Field label="Employee">
@@ -132,7 +157,18 @@ function Approvals() {
         onConfirm={run}
         onClose={() => setAction(null)}
       />
-    </Page>
+      <AttachmentsModal
+        request={filesFor}
+        canUpload={isHrRole()}
+        onClose={() => setFilesFor(null)}
+        onChanged={() => reload()}
+      />
+      <DocNeededModal
+        info={docNeeded}
+        onClose={() => setDocNeeded(null)}
+        onOpenFiles={() => { setFilesFor(docNeeded.request); setDocNeeded(null); }}
+      />
+    </>
   );
 }
 

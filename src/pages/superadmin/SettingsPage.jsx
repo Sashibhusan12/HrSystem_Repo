@@ -35,6 +35,10 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!passwords.current || !passwords.newPass || !passwords.confirm) return;
     if (passwords.newPass !== passwords.confirm) return;
+    if (passwords.newPass.length < 6) {
+      toast.error("The new password must have at least 6 characters.");
+      return;
+    }
 
     setSaving(true);
 
@@ -123,6 +127,10 @@ export default function SettingsPage() {
               </button>
             </div>
 
+            <p className={`m-0 mt-1 text-xs ${passwords.newPass && passwords.newPass.length < 6 ? "sa-error-text" : "sa-card-sub"}`}>
+              Use at least 6 characters.
+            </p>
+
             {/* Strength Bar */}
             {passwords.newPass && (
               <div className="mt-2">
@@ -171,6 +179,7 @@ export default function SettingsPage() {
               saving ||
               !passwords.current ||
               !passwords.newPass ||
+              passwords.newPass.length < 6 ||
               passwords.newPass !== passwords.confirm
             }
             className={`sa-btn w-full ${

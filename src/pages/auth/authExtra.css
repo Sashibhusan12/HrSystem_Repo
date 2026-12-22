@@ -1,0 +1,47 @@
+/* Sign-in polish (stage 4): gradient brand panel, raised card, session / wait notices.
+   Loaded after styles/login.css; theme tokens only (the brand panel is dark in both themes). */
+
+.au-root .au-brand {
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, #D4B06A 16%, transparent) 0, transparent 38%),
+    linear-gradient(150deg, var(--c-pine) 0%, var(--c-pine-2) 55%, color-mix(in srgb, var(--c-jade) 60%, var(--c-pine)) 100%);
+}
+.au-root .au-brand::before {
+  content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, #D4B06A 24%, transparent);
+  top: -150px; right: -160px; pointer-events: none;
+}
+.au-root .au-mark-glyph { border-color: color-mix(in srgb, #D4B06A 70%, transparent); background: rgba(255, 255, 255, .06); }
+
+.au-root .au-main { flex-direction: column; gap: 18px; }
+.au-root .au-card { box-shadow: var(--shadow-float); border-radius: var(--r-xl); }
+.au-root .au-btn:not(.au-btn-ghost):not(:disabled) { box-shadow: 0 6px 14px color-mix(in srgb, var(--c-jade) 28%, transparent); }
+.au-root .au-btn:focus-visible,
+.au-root .au-btn-side:focus-visible,
+.au-root .au-switch-btn:focus-visible,
+.au-root .au-link:focus-visible { outline: 2px solid var(--c-jade); outline-offset: 2px; }
+
+.au-info {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 18px; padding: 11px 14px;
+  background: var(--c-sky-soft); color: var(--c-sky);
+  border: 1px solid color-mix(in srgb, var(--c-sky) 45%, transparent);
+  border-radius: var(--r-sm);
+  font-size: .88rem; line-height: 1.45; font-weight: 600;
+}
+.au-info svg { flex: none; margin-top: 2px; }
+
+.au-wait {
+  margin: -8px 0 18px; padding: 9px 14px;
+  background: var(--c-saffron-soft); color: var(--c-saffron);
+  border-radius: var(--r-sm);
+  font-size: .85rem; line-height: 1.45;
+}
+.au-wait strong { font-variant-numeric: tabular-nums; }
+
+.au-small.au-center { text-align: center; margin: 12px 0 0; font-size: .8rem; color: var(--c-ink-3); }
+
+.au-foot { max-width: 408px; margin: 0; text-align: center; font-size: .8rem; line-height: 1.5; color: var(--c-ink-3); }
+
+.rp-rule { margin: -8px 0 16px; font-size: .82rem; color: var(--c-ink-3); }
+.rp-rule.is-bad { color: var(--c-rose); }

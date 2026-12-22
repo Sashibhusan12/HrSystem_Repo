@@ -7,6 +7,7 @@ import {
 import CameraCapture from "../../components/hrms/face/CameraCapture";
 import { getLocation, mapsLink } from "../../components/hrms/face/geo";
 import { attendanceApi } from "../../services/hrmsApi";
+import AttendanceSettingsCard from "./AttendanceSettingsCard";
 
 /* ── Office locations ──────────────────────────────────────────────── */
 
@@ -243,7 +244,7 @@ export default function AttendanceSecurity() {
     <Page
       eyebrow="Attendance"
       title="Face & Location"
-      subtitle="Employees check in and out with a face match, from inside the office radius. Both are verified on the server."
+      subtitle="Face check, office locations and the company attendance settings. Every check is done on the server."
     >
       <Tabs
         value={tab}
@@ -251,9 +252,10 @@ export default function AttendanceSecurity() {
         tabs={[
           { value: "faces", label: "Face enrollment" },
           { value: "locations", label: "Office locations" },
+          { value: "settings", label: "Settings" },
         ]}
       />
-      <Card><div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>{tab === "faces" ? <FacesTab /> : <LocationsTab />}</div></Card>
+      <Card><div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>{tab === "faces" ? <FacesTab /> : tab === "locations" ? <LocationsTab /> : <AttendanceSettingsCard />}</div></Card>
     </Page>
   );
 }

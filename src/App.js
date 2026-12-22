@@ -82,6 +82,7 @@ import HrDashboard from "./pages/hr/HrDashboard";
 import DailyAttendance from "./pages/attendance/DailyAttendance";
 import AttendanceRegister from "./pages/attendance/AttendanceRegister";
 import AttendanceSecurity from "./pages/attendance/AttendanceSecurity";
+import AttendanceReview from "./pages/attendance/AttendanceReview";
 import LeaveRequests from "./pages/leave/LeaveRequests";
 import LeaveBalances from "./pages/leave/LeaveBalances";
 import LeaveEncashment from "./pages/leave/LeaveEncashment";
@@ -99,6 +100,7 @@ import MyAttendance from "./pages/ess/MyAttendance";
 import MyLeave from "./pages/ess/MyLeave";
 import MyPayslips from "./pages/ess/MyPayslips";
 import MyProfile from "./pages/ess/MyProfile";
+import MyHolidays from "./pages/ess/holidays/MyHolidays";
 import TeamApprovals from "./pages/ess/TeamApprovals";
 import BrandMark, { BRAND_NAME } from "./components/BrandMark";
 
@@ -631,6 +633,7 @@ export default function App() {
       <Router>
         <Routes>
           <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/app" element={<PrivateRoute><RealtimeProvider><Layout /></RealtimeProvider></PrivateRoute>}>
             <Route index element={<RoleBasedRedirect />} />
@@ -661,6 +664,7 @@ export default function App() {
             <Route path="attendance/daily" element={<DailyAttendance />} />
             <Route path="attendance/register" element={<AttendanceRegister />} />
             <Route path="attendance/security" element={<AttendanceSecurity />} />
+            <Route path="attendance/review" element={<AttendanceReview />} />
             <Route path="leave/requests" element={<LeaveRequests />} />
             <Route path="leave/balances" element={<LeaveBalances />} />
             <Route path="leave/encashment" element={<LeaveEncashment />} />
@@ -678,6 +682,7 @@ export default function App() {
             <Route path="ess/leave" element={<MyLeave />} />
             <Route path="ess/payslips" element={<MyPayslips />} />
             <Route path="ess/profile" element={<MyProfile />} />
+            <Route path="ess/holidays" element={<MyHolidays />} />
             <Route path="ess/approvals" element={<TeamApprovals />} />
             <Route path="announcements" element={<Announcements />} />
             <Route path="chat" element={<Chat />} />

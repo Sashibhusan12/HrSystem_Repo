@@ -1,1265 +1,340 @@
 import React, { useEffect, useState } from "react";
+import { Plus, Edit3, Wand2 } from "lucide-react";
 import {
-    Sparkles,
-    Check,
-    AlertCircle,
-    Loader2,
-    X,
-    Plus,
-    Edit3,
-    ChevronLeft,
-    ChevronRight
-} from "lucide-react";
-
-import { useAuth } from "../../context/AuthContext";
-import "../../styles/tenant.css";
-
+  Page, Card, Field, Input, Select, TextArea, Checkbox, Button, Badge, DataTable, Pager, Modal, ConfirmModal,
+  useApi, notifySuccess, notifyError, isHrRole,
+} from "../../components/hrms";
+import { errorMessage } from "../../services/http";
+import { toPaged } from "../../services/paging";
+import { leaveTypesApi } from "../../services/leaveHolidayApi";
+import { Note } from "../ess/leave/leaveShared";
+import "../ess/leave/leave.css";
 
 const GENDER_OPTIONS = ["All", "Male", "Female"];
-
+const PAGE_SIZE = 10;
 
 const INITIAL_FORM = {
-
-    LeaveTypeId: null,
-
-    LeaveCode: "",
-    LeaveName: "",
-
-    MaxDays: "",
-
-    CarryForward: false,
-    Encashment: false,
-
-    IsPaid: true,
-
-    GenderApplicable: "All",
-
-    Description: "",
-
-    IsActive: true
-
+  leaveTypeId: null,
+  leaveCode: "",
+  leaveName: "",
+  maxDays: "",
+  carryForward: false,
+  carryForwardMax: "",
+  encashment: false,
+  isPaid: true,
+  genderApplicable: "All",
+  description: "",
+  isActive: true,
+  backDated: false,
+  allowBackDatedDays: "",
+  needsDocument: false,
+  attachmentAfterDays: "",
+  isCompOff: false,
 };
 
+const str = (v) => (v === null || v === undefined ? "" : String(v));
+const numOrNull = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 
+const toForm = (t) => ({
+  leaveTypeId: t.leaveTypeId,
+  leaveCode: t.leaveCode || "",
+  leaveName: t.leaveName || "",
+  maxDays: str(t.maxDays),
+  carryForward: !!t.carryForward,
+  carryForwardMax: str(t.carryForwardMax),
+  encashment: !!t.encashment,
+  isPaid: t.isPaid !== false,
+  genderApplicable: t.genderApplicable || "All",
+  description: t.description || "",
+  isActive: t.isActive !== false,
+  backDated: t.allowBackDatedDays !== null && t.allowBackDatedDays !== undefined,
+  allowBackDatedDays: str(t.allowBackDatedDays),
+  needsDocument: t.attachmentAfterDays !== null && t.attachmentAfterDays !== undefined,
+  attachmentAfterDays: str(t.attachmentAfterDays),
+  isCompOff: !!t.isCompOff,
+});
 
-function Toast({ type, message, onClose }) {
-    // auto-dismiss after 4s
-    useEffect(() => {
-        if (!message) return undefined;
-        const t = setTimeout(() => onClose && onClose(), 4000);
-        return () => clearTimeout(t);
-    }, [message]); // eslint-disable-line react-hooks/exhaustive-deps
+/** Whole number 0–366 check; returns an error text or null. */
+const dayError = (v, { half = false } = {}) => {
+  if (v === "") return "Enter a number of days.";
+  const n = Number(v);
+  if (Number.isNaN(n) || n < 0 || n > 366) return "Use a number from 0 to 366.";
+  if (half ? (n * 2) % 1 !== 0 : n % 1 !== 0) return half ? "Use whole or half days." : "Use whole days.";
+  return null;
+};
 
+const yesNo = (v) => (v ? "Yes" : "No");
 
+function LeaveTypeForm({ initial, onClose, onSaved }) {
+  const [form, setForm] = useState(initial);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [serverError, setServerError] = useState(null);
 
-    if (!message) return null;
+  useEffect(() => { setForm(initial); setErrors({}); setServerError(null); }, [initial]);
 
+  const set = (k) => (e) => {
+    const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    setServerError(null);
+    setForm((f) => ({ ...f, [k]: v }));
+  };
 
-    return (
+  const validate = () => {
+    const e = {};
+    if (!form.leaveCode.trim()) e.leaveCode = "Leave code is required.";
+    if (!form.leaveName.trim()) e.leaveName = "Leave name is required.";
+    const md = dayError(form.maxDays);
+    if (md) e.maxDays = md;
+    if (form.carryForward && form.carryForwardMax !== "") {
+      const c = dayError(form.carryForwardMax, { half: true });
+      if (c) e.carryForwardMax = c;
+    }
+    if (form.backDated) {
+      const b = dayError(form.allowBackDatedDays);
+      if (b) e.allowBackDatedDays = b;
+    }
+    if (form.needsDocument) {
+      const a = dayError(form.attachmentAfterDays);
+      if (a) e.attachmentAfterDays = a;
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
 
-        <div className={`toast ${type}`}>
+  const save = async () => {
+    if (!validate()) return;
+    const body = {
+      leaveTypeId: form.leaveTypeId || undefined,
+      leaveCode: form.leaveCode.trim(),
+      leaveName: form.leaveName.trim(),
+      maxDays: Number(form.maxDays),
+      carryForward: form.carryForward,
+      encashment: form.encashment,
+      isPaid: form.isPaid,
+      genderApplicable: form.genderApplicable,
+      description: form.description,
+      isActive: form.isActive,
+      // null clears a rule (see API doc: a left-out field keeps its old value).
+      carryForwardMax: form.carryForward ? numOrNull(form.carryForwardMax) : null,
+      allowBackDatedDays: form.backDated ? numOrNull(form.allowBackDatedDays) : null,
+      attachmentAfterDays: form.needsDocument ? numOrNull(form.attachmentAfterDays) : null,
+      isCompOff: form.isCompOff,
+    };
+    setSaving(true);
+    try {
+      if (form.leaveTypeId) await leaveTypesApi.update(body);
+      else await leaveTypesApi.create(body);
+      notifySuccess(form.leaveTypeId ? "Leave type updated." : "Leave type created.");
+      onSaved(!form.leaveTypeId);
+    } catch (err) {
+      setServerError(errorMessage(err, "Could not save the leave type."));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-            {
-                type === "success"
+  return (
+    <Modal
+      open
+      size="lg"
+      title={form.leaveTypeId ? "Edit leave type" : "Add leave type"}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button loading={saving} onClick={save}>{form.leaveTypeId ? "Save changes" : "Create leave type"}</Button>
+        </>
+      }
+    >
+      <div className="hx-grid hx-grid-2">
+        <Field label="Leave code" required error={errors.leaveCode}>
+          <Input value={form.leaveCode} onChange={set("leaveCode")} placeholder="e.g. CL" />
+        </Field>
+        <Field label="Leave name" required error={errors.leaveName}>
+          <Input value={form.leaveName} maxLength={100} onChange={set("leaveName")} placeholder="e.g. Casual Leave" />
+        </Field>
+        <Field label="Days per year" required error={errors.maxDays}>
+          <Input type="number" min={0} max={366} step={1} value={form.maxDays} onChange={set("maxDays")} />
+        </Field>
+        <Field label="For">
+          <Select value={form.genderApplicable} onChange={set("genderApplicable")} options={GENDER_OPTIONS.map((g) => ({ value: g, label: g === "All" ? "Everyone" : g }))} />
+        </Field>
+      </div>
+      <Field label="Description">
+        <TextArea value={form.description} maxLength={500} onChange={set("description")} placeholder="Optional" />
+      </Field>
 
-                    ?
-                    <Check size={15} />
+      <div className="lv-checks">
+        <Checkbox label="Active" checked={form.isActive} onChange={set("isActive")} />
+        <Checkbox label="Paid leave" checked={form.isPaid} onChange={set("isPaid")} />
+        <Checkbox label="Encashment allowed" checked={form.encashment} onChange={set("encashment")} />
+        <Checkbox label="Comp-off type" checked={form.isCompOff} onChange={set("isCompOff")} />
+      </div>
+      {form.isCompOff && (
+        <Note>Comp-off balance comes only from approved comp-off requests. Yearly allocation skips this type.</Note>
+      )}
 
-                    :
+      <div className="lv-form-rule">
+        <Checkbox label="Carry forward to next year" checked={form.carryForward} onChange={set("carryForward")} />
+        {form.carryForward ? (
+          <Field label="Carry forward max" error={errors.carryForwardMax}>
+            <Input type="number" min={0} max={366} step={0.5} value={form.carryForwardMax} onChange={set("carryForwardMax")} placeholder="No limit" />
+          </Field>
+        ) : <span />}
+        <span className="hx-help">Leave the max empty for no limit.</span>
+      </div>
 
-                    <AlertCircle size={15} />
+      <div className="lv-form-rule">
+        <Checkbox label="Allow back-dated leave" checked={form.backDated} onChange={set("backDated")} />
+        {form.backDated ? (
+          <Field label="Up to days in the past" error={errors.allowBackDatedDays}>
+            <Input type="number" min={0} max={366} step={1} value={form.allowBackDatedDays} onChange={set("allowBackDatedDays")} />
+          </Field>
+        ) : <span />}
+        <span className="hx-help">Employees can apply for past dates only up to this many days. HR can always apply for past dates.</span>
+      </div>
 
-            }
+      <div className="lv-form-rule">
+        <Checkbox label="Document needed" checked={form.needsDocument} onChange={set("needsDocument")} />
+        {form.needsDocument ? (
+          <Field label="When leave is longer than (days)" error={errors.attachmentAfterDays}>
+            <Input type="number" min={0} max={366} step={1} value={form.attachmentAfterDays} onChange={set("attachmentAfterDays")} />
+          </Field>
+        ) : <span />}
+        <span className="hx-help">For example 2: a sick leave of 3 days or more needs a file before it can be approved.</span>
+      </div>
 
-
-            <span>{message}</span>
-
-
-            <button onClick={onClose}>
-
-                <X size={12} />
-
-            </button>
-
-
-        </div>
-
-    )
-
+      {serverError && <Note tone="error"><strong>Can't save.</strong> {serverError}</Note>}
+    </Modal>
+  );
 }
 
-
-
-
 export default function LeaveTypes() {
-
-
-
-    const {
-        getLeaveTypes,
-        createLeaveType,
-        updateLeaveType
-    } = useAuth();
-
-
-
-    const [leaveTypes, setLeaveTypes] = useState([]);
-
-    const [form, setForm] = useState(INITIAL_FORM);
-
-    const [mode, setMode] = useState("list");
-
-    const [loading, setLoading] = useState(false);
-
-    const [listLoading, setListLoading] = useState(false);
-
-    const [toast, setToast] = useState(null);
-
-    const [errors, setErrors] = useState({});
-
-    const [page, setPage] = useState(1);
-
-    const [pageSize] = useState(10);
-
-    const [totalCount, setTotalCount] = useState(0);
-
-    const [totalPages, setTotalPages] = useState(1);
-
-
-
-    useEffect(() => {
-
-        loadLeaveTypes(page);
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-
-    }, [page]);
-
-
-
-
-    const loadLeaveTypes = async (pageToLoad = page) => {
-
-
-        setListLoading(true);
-
-
-        const res = await getLeaveTypes({ page: pageToLoad, pageSize });
-
-
-        console.log("getLeaveTypes raw response:", res);
-
-        if (res?.data?.items?.[0]) {
-
-            console.log("First leave type item:", res.data.items[0]);
-
-            console.log("First leave type item keys:", Object.keys(res.data.items[0]));
-
-        }
-
-
-        if (res.success) {
-
-            const payload = res.data;
-
-
-            // Support either a plain array or a paged { items, totalCount, ... } shape
-
-            if (Array.isArray(payload)) {
-
-                setLeaveTypes(payload);
-
-                setTotalCount(payload.length);
-
-                setTotalPages(1);
-
-            }
-
-            else {
-
-                setLeaveTypes(payload?.items || payload?.data || []);
-
-                setTotalCount(payload?.totalCount ?? 0);
-
-                setTotalPages(
-
-                    payload?.totalPages
-
-                    ??
-
-                    Math.max(1, Math.ceil((payload?.totalCount ?? 0) / pageSize))
-
-                );
-
-            }
-
-        }
-
-
-        setListLoading(false);
-
-
-    };
-
-    const change = (field) => (e) => {
-
-        const value = e.target.type === "checkbox"
-            ? e.target.checked
-            : e.target.value;
-
-
-        setForm(prev => ({
-
-            ...prev,
-            [field]: value
-
-        }));
-
-    };
-
-    const openAdd = () => {
-
-
-        setForm({
-
-            ...INITIAL_FORM,
-
-            LeaveTypeId: null
-
-        });
-
-
-        setMode("form");
-
-
-    };
-
-
-
-
-
-    const cancelForm = () => {
-
-
-        setForm(INITIAL_FORM);
-
-        setMode("list");
-
-
-    };
-
-    const openEdit = (item) => {
-
-        console.log("Edit item:", item);
-
-
-        setForm({
-
-            LeaveTypeId: item.leaveTypeId,
-
-            LeaveCode: item.leaveCode || "",
-
-            LeaveName: item.leaveName || "",
-
-
-            MaxDays:
-
-                item.maxDays != null
-
-                    ?
-
-                    String(item.maxDays)
-
-                    :
-
-                    "",
-
-
-            CarryForward: item.carryForward,
-
-            Encashment: item.encashment,
-
-
-            IsPaid: item.isPaid,
-
-
-            GenderApplicable: item.genderApplicable || "All",
-
-
-            Description: item.description || "",
-
-
-            IsActive: item.isActive
-
-        });
-
-
-        setMode("form");
-
-    };
-
-    const validateForm = () => {
-
-        let newErrors = {};
-
-        if (!form.LeaveCode.trim())
-            newErrors.LeaveCode = "Leave Code is required";
-
-
-        if (!form.LeaveName.trim())
-            newErrors.LeaveName = "Leave Name is required";
-
-
-        if (
-            form.MaxDays === "" ||
-            isNaN(Number(form.MaxDays)) ||
-            Number(form.MaxDays) < 0
-        )
-            newErrors.MaxDays = "Enter a valid number of days";
-
-
-        if (!form.GenderApplicable)
-            newErrors.GenderApplicable = "Gender Applicable is required";
-
-
-        setErrors(newErrors);
-
-
-        return Object.keys(newErrors).length === 0;
-
-    };
-    const save = async (e) => {
-
-
-        e.preventDefault();
-
-        if (!validateForm()) {
-            return;
-        }
-        setLoading(true);
-
-
-
-        const payload = {
-
-            LeaveTypeId: form.LeaveTypeId,
-
-
-            leaveCode: form.LeaveCode,
-
-            leaveName: form.LeaveName,
-
-
-            maxDays:
-
-                form.MaxDays !== ""
-
-                    ?
-
-                    Number(form.MaxDays)
-
-                    :
-
-                    0,
-
-
-            carryForward: form.CarryForward,
-
-            encashment: form.Encashment,
-
-
-            isPaid: form.IsPaid,
-
-
-            genderApplicable: form.GenderApplicable,
-
-
-            description: form.Description,
-
-
-            isActive: form.IsActive
-
-
-        };
-
-
-        console.log("Leave type save payload:", payload);
-
-
-        let result;
-
-
-
-        if (form.LeaveTypeId) {
-
-
-            result = await updateLeaveType(payload);
-
-
-        }
-
-        else {
-
-
-            result = await createLeaveType(payload);
-
-
-        }
-
-
-
-        setLoading(false);
-
-
-
-
-        if (result.success) {
-
-
-            setToast({
-
-                type: "success",
-
-                message:
-
-                    form.LeaveTypeId
-
-                        ?
-
-                        "Leave type updated successfully"
-
-                        :
-
-                        "Leave type created successfully"
-
-
-            });
-
-
-
-            setMode("list");
-
-
-            if (form.LeaveTypeId) {
-
-                loadLeaveTypes(page);
-
-            }
-
-            else if (page === 1) {
-
-                loadLeaveTypes(1);
-
-            }
-
-            else {
-
-                setPage(1);
-
-            }
-
-
-        }
-
-        else {
-
-
-            setToast({
-
-                type: "error",
-
-                message: result.message
-
-            });
-
-
-        }
-
-
-
-    };
-
-
-
-
-
-
-
-
-
-    return (
-
-
-
-        <div className="tenant-root">
-
-
-
-            {
-
-                toast &&
-
-                <Toast
-
-                    type={toast.type}
-
-                    message={toast.message}
-
-                    onClose={() => setToast(null)}
-
-                />
-
-            }
-
-
-
-
-
-
-
-            <div className="tenant-header">
-
-
-                <div>
-
-
-                    <div className="tenant-eyebrow">
-
-                        <Sparkles size={12} />
-
-                        Leave Types
-
-                    </div>
-
-
-
-                    <h1>
-
-                        Manage <span>Leave Types</span>
-
-                    </h1>
-
-
-                    <p>
-
-                        Create and manage the leave types available to employees
-
-                    </p>
-
-
-
-                </div>
-
-
-
-
-
-                <button
-
-                    className="tenant-btn"
-
-                    onClick={openAdd}
-
-                >
-
-
-                    <Plus size={15} />
-
-                    Add Leave Type
-
-
-                </button>
-
-
-
+  const hr = isHrRole();
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState(null); // form values
+  const [defaultsOpen, setDefaultsOpen] = useState(false);
+  const [defaultsResult, setDefaultsResult] = useState(null);
+
+  const { data, loading, error, reload } = useApi(
+    () => leaveTypesApi.list(page, PAGE_SIZE).then((res) => toPaged(res, { pageNumber: page, pageSize: PAGE_SIZE })),
+    [page],
+    { silent: true }
+  );
+
+  const createDefaults = async () => {
+    try {
+      const res = await leaveTypesApi.createDefaults();
+      setDefaultsOpen(false);
+      setDefaultsResult(res || { created: [], skipped: [] });
+      if (page === 1) reload(); else setPage(1);
+    } catch (err) {
+      notifyError(err, "Could not create the default leave types.");
+    }
+  };
+
+  const onSaved = (created) => {
+    setEditing(null);
+    if (created && page !== 1) setPage(1);
+    else reload();
+  };
+
+  const columns = [
+    { key: "name", header: "Leave type", render: (t) => (
+      <>
+        <strong>{t.leaveName}</strong>
+        <span className="hx-sub">{t.leaveCode}{t.isCompOff && <> · <span className="lv-rule co">Comp-off</span></>}</span>
+      </>
+    ) },
+    { key: "maxDays", header: "Days / year", align: "right", render: (t) => t.maxDays ?? "—" },
+    { key: "isPaid", header: "Paid", render: (t) => yesNo(t.isPaid) },
+    { key: "carry", header: "Carry forward", render: (t) => (t.carryForward
+      ? <span className="lv-rule on">{t.carryForwardMax !== null && t.carryForwardMax !== undefined ? `Yes, max ${t.carryForwardMax}` : "Yes, no limit"}</span>
+      : <span className="lv-rule">No</span>) },
+    { key: "encashment", header: "Encash", render: (t) => yesNo(t.encashment) },
+    { key: "backDated", header: "Back-dated", render: (t) => (t.allowBackDatedDays !== null && t.allowBackDatedDays !== undefined
+      ? <span className="lv-rule on">Up to {t.allowBackDatedDays} day(s)</span>
+      : <span className="lv-rule">No</span>) },
+    { key: "document", header: "Document", render: (t) => (t.attachmentAfterDays !== null && t.attachmentAfterDays !== undefined
+      ? <span className="lv-rule on">After {t.attachmentAfterDays} day(s)</span>
+      : <span className="lv-rule">Not needed</span>) },
+    { key: "gender", header: "For", render: (t) => (!t.genderApplicable || t.genderApplicable === "All" ? "Everyone" : t.genderApplicable) },
+    { key: "status", header: "Status", render: (t) => <Badge status={t.isActive ? "Active" : "Inactive"} /> },
+    ...(hr ? [{ key: "actions", header: "", render: (t) => (
+      <Button size="sm" variant="ghost" icon={Edit3} onClick={() => setEditing(toForm(t))}>Edit</Button>
+    ) }] : []),
+  ];
+
+  return (
+    <Page
+      eyebrow="Leave Types"
+      title="Manage leave types"
+      subtitle="The leave types employees can apply for, and their rules."
+      actions={hr && (
+        <>
+          <Button variant="ghost" icon={Wand2} onClick={() => setDefaultsOpen(true)}>Create default leave types</Button>
+          <Button icon={Plus} onClick={() => setEditing({ ...INITIAL_FORM })}>Add leave type</Button>
+        </>
+      )}
+    >
+      <Card>
+        {error ? (
+          <Note tone="error">{errorMessage(error, "Could not load leave types.")}</Note>
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              rows={data?.data || []}
+              rowKey="leaveTypeId"
+              loading={loading && !data}
+              empty={hr ? "No leave types yet. Use “Create default leave types” to start quickly." : "No leave types yet."}
+            />
+            <div style={{ marginTop: ".75rem" }}>
+              <Pager page={data?.pageNumber || page} totalPages={data?.totalPages} totalCount={data?.totalRecords} onChange={setPage} />
             </div>
-
-
-
-
-
-
-
-
-
-            {
-
-                mode === "list"
-
-
-                    ?
-
-                    <div className="tenant-card">
-
-
-                        <div className="tenant-table-wrap"><table>
-
-
-                            <thead>
-
-                                <tr>
-
-                                    <th>Leave Type</th>
-
-                                    <th>Max Days</th>
-
-                                    <th>Paid</th>
-
-                                    <th>Carry Forward</th>
-
-                                    <th>Encashment</th>
-
-                                    <th>Gender</th>
-
-                                    <th>Status</th>
-
-                                    <th>Action</th>
-
-
-                                </tr>
-
-
-                            </thead>
-
-
-
-                            <tbody>
-
-
-                                {
-
-                                    leaveTypes.map(l => (
-
-
-                                        <tr key={l.leaveTypeId}>
-
-
-                                            <td>
-
-                                                <strong>
-
-                                                    {l.leaveName}
-
-                                                </strong>
-
-                                                <br />
-
-                                                <small>
-
-                                                    {l.leaveCode}
-
-                                                </small>
-
-
-                                            </td>
-
-
-
-                                            <td>
-
-                                                {l.maxDays ?? "-"}
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-                                                {l.isPaid ? "Yes" : "No"}
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-                                                {l.carryForward ? "Yes" : "No"}
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-                                                {l.encashment ? "Yes" : "No"}
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-                                                {l.genderApplicable || "All"}
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-
-                                                <span className={
-
-                                                    l.isActive
-
-                                                        ?
-
-                                                        "active"
-
-                                                        :
-
-                                                        "inactive"
-
-                                                }>
-
-
-                                                    {
-
-                                                        l.isActive
-
-                                                            ?
-
-                                                            "Active"
-
-                                                            :
-
-                                                            "Inactive"
-
-                                                    }
-
-
-                                                </span>
-
-
-                                            </td>
-
-
-
-
-                                            <td>
-
-
-                                                <button
-
-                                                    className="edit"
-
-                                                    onClick={() => openEdit(l)}
-
-                                                >
-
-
-                                                    <Edit3 size={14} />
-
-                                                    Edit
-
-
-                                                </button>
-
-
-                                            </td>
-
-
-                                        </tr>
-
-
-                                    ))
-
-                                }
-
-
-
-                            </tbody>
-
-
-                        </table></div>
-
-
-                        {
-
-                            listLoading &&
-
-                            <div style={{ padding: "12px 16px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c-ink-2)" }}>
-
-                                <Loader2 className="spin" size={16} />
-
-                                Loading leave types...
-
-                            </div>
-
-                        }
-
-
-                        {
-
-                            !listLoading && leaveTypes.length === 0 &&
-
-                            <div style={{ padding: "24px 16px", textAlign: "center", fontSize: 13, color: "var(--c-ink-3)" }}>
-
-                                No leave types found
-
-                            </div>
-
-                        }
-
-
-                        <div
-
-                            className="pagination"
-
-                            style={{
-
-                                display: "flex",
-
-                                alignItems: "center",
-
-                                justifyContent: "space-between",
-
-                                marginTop: 16,
-
-                                paddingTop: 12,
-
-                                borderTop: "1px solid var(--c-line)"
-
-                            }}
-
-                        >
-
-
-                            <span style={{ fontSize: 13, color: "var(--c-ink-2)" }}>
-
-                                Page {page} of {totalPages}
-
-                                {
-
-                                    totalCount > 0 &&
-
-                                    ` · ${totalCount} leave types`
-
-                                }
-
-                            </span>
-
-
-                            <div style={{ display: "flex", gap: 8 }}>
-
-
-                                <button
-
-                                    type="button"
-
-                                    className="tenant-btn"
-
-                                    disabled={page <= 1 || listLoading}
-
-                                    onClick={() => setPage(p => Math.max(1, p - 1))}
-
-                                    style={{ opacity: (page <= 1 || listLoading) ? 0.5 : 1 }}
-
-                                >
-
-                                    <ChevronLeft size={15} />
-
-                                    Prev
-
-                                </button>
-
-
-                                <button
-
-                                    type="button"
-
-                                    className="tenant-btn"
-
-                                    disabled={page >= totalPages || listLoading}
-
-                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-
-                                    style={{ opacity: (page >= totalPages || listLoading) ? 0.5 : 1 }}
-
-                                >
-
-                                    Next
-
-                                    <ChevronRight size={15} />
-
-                                </button>
-
-
-                            </div>
-
-
-                        </div>
-
-
-                    </div>
-
-
-
-                    :
-
-
-
-
-
-                    <div className="tenant-form-card">
-
-
-                        <h2>
-
-
-                            {
-
-                                form.LeaveTypeId
-
-                                    ?
-
-                                    "Edit Leave Type"
-
-                                    :
-
-                                    "Create Leave Type"
-
-                            }
-
-
-                        </h2>
-
-
-
-
-                        <form onSubmit={save}>
-
-
-                            <div className="fields">
-
-
-                                <div className="field">
-
-
-                                    <label>
-
-                                        Leave Code
-
-                                    </label>
-
-
-
-                                    <input
-
-                                        value={form.LeaveCode || ""}
-
-                                        onChange={change("LeaveCode")}
-
-                                        className={errors.LeaveCode ? "error-input" : ""}
-
-                                    />
-
-
-                                    {
-                                        errors.LeaveCode &&
-                                        <small className="error-text">
-                                            {errors.LeaveCode}
-                                        </small>
-                                    }
-
-
-                                </div>
-
-
-
-                                <div className="field">
-
-
-                                    <label>
-
-                                        Leave Name
-
-                                    </label>
-
-
-
-                                    <input
-
-                                        value={form.LeaveName || ""}
-
-                                        onChange={change("LeaveName")}
-
-                                        className={errors.LeaveName ? "error-input" : ""}
-
-                                    />
-
-
-                                    {
-                                        errors.LeaveName &&
-                                        <small className="error-text">
-                                            {errors.LeaveName}
-                                        </small>
-                                    }
-
-
-                                </div>
-
-
-
-                                <div className="field">
-
-
-                                    <label>
-
-                                        Max Days (per year)
-
-                                    </label>
-
-
-
-                                    <input
-
-                                        type="number"
-
-                                        min={0}
-
-                                        value={form.MaxDays}
-
-                                        onChange={change("MaxDays")}
-
-                                        className={errors.MaxDays ? "error-input" : ""}
-
-                                    />
-
-
-                                    {
-                                        errors.MaxDays &&
-                                        <small className="error-text">
-                                            {errors.MaxDays}
-                                        </small>
-                                    }
-
-
-                                </div>
-
-
-
-                                <div className="field">
-
-
-                                    <label>
-
-                                        Gender Applicable
-
-                                    </label>
-
-
-                                    <select
-
-                                        value={form.GenderApplicable}
-
-                                        onChange={change("GenderApplicable")}
-
-                                        className={errors.GenderApplicable ? "error-input" : ""}
-
-                                    >
-
-                                        {
-                                            GENDER_OPTIONS.map(g => (
-
-                                                <option key={g} value={g}>
-                                                    {g}
-                                                </option>
-
-                                            ))
-                                        }
-
-                                    </select>
-                                    {
-                                        errors.GenderApplicable &&
-                                        <small className="error-text">
-                                            {errors.GenderApplicable}
-                                        </small>
-                                    }
-
-
-                                </div>
-
-
-
-                            </div>
-
-
-
-                            <div className="notes-field">
-
-
-                                <label>
-
-                                    Description
-
-                                </label>
-
-
-
-                                <textarea
-
-                                    placeholder="Enter leave type description..."
-
-                                    value={form.Description || ""}
-
-                                    onChange={change("Description")}
-
-
-                                />
-
-
-                            </div>
-
-
-                            <div className="switch">
-
-
-                                <label>
-
-                                    <input
-                                        type="checkbox"
-                                        checked={form.IsActive}
-                                        onChange={change("IsActive")}
-                                    />
-
-                                    Active
-
-                                </label>
-
-
-                                <label>
-
-                                    <input
-                                        type="checkbox"
-                                        checked={form.IsPaid}
-                                        onChange={change("IsPaid")}
-                                    />
-
-                                    Paid Leave
-
-                                </label>
-
-
-
-                                <label>
-
-                                    <input
-                                        type="checkbox"
-                                        checked={form.CarryForward}
-                                        onChange={change("CarryForward")}
-                                    />
-
-                                    Carry Forward Allowed
-
-                                </label>
-
-
-
-                                <label>
-
-                                    <input
-                                        type="checkbox"
-                                        checked={form.Encashment}
-                                        onChange={change("Encashment")}
-                                    />
-
-                                    Encashment Allowed
-
-                                </label>
-
-
-                            </div>
-
-
-                            <div className="form-actions">
-
-
-                                <button
-
-                                    type="button"
-
-                                    className="cancel-btn"
-
-                                    onClick={cancelForm}
-
-                                >
-
-                                    <X size={15} />
-
-                                    Cancel
-
-                                </button>
-
-
-
-                                <button
-
-                                    type="submit"
-
-                                    className="save-btn"
-
-                                    disabled={loading}
-
-                                >
-
-
-                                    {
-
-                                        loading
-
-                                            ?
-
-                                            <Loader2 className="spin" />
-
-                                            :
-
-                                            <Sparkles />
-
-                                    }
-
-
-                                    {
-
-                                        form.LeaveTypeId
-
-                                            ?
-
-                                            "Update Leave Type"
-
-                                            :
-
-                                            "Save Leave Type"
-
-                                    }
-
-
-                                </button>
-
-
-                            </div>
-                        </form>
-
-
-
-                    </div>
-
-
-
-            }
-
-
-
-        </div>
-
-
-
-    )
-
-
+          </>
+        )}
+      </Card>
+
+      {editing && <LeaveTypeForm initial={editing} onClose={() => setEditing(null)} onSaved={onSaved} />}
+
+      <ConfirmModal
+        open={defaultsOpen}
+        title="Create default leave types?"
+        message="This adds Casual Leave (CL), Sick Leave (SL), Earned Leave (EL), Comp-off (CO) and Loss of Pay (LOP). Codes you already have are skipped. Yearly allocation is still done in Leave Balances."
+        confirmLabel="Create"
+        onConfirm={createDefaults}
+        onClose={() => setDefaultsOpen(false)}
+      />
+
+      <Modal
+        open={!!defaultsResult}
+        title="Default leave types"
+        onClose={() => setDefaultsResult(null)}
+        footer={<Button onClick={() => setDefaultsResult(null)}>OK</Button>}
+      >
+        {defaultsResult && (
+          <>
+            <Note tone={defaultsResult.created?.length ? "ok" : undefined}>{defaultsResult.message || "Done."}</Note>
+            <div>
+              <div className="hx-label">Created</div>
+              <div className="lv-codes">
+                {defaultsResult.created?.length
+                  ? defaultsResult.created.map((c) => <Badge key={c} color="green">{c}</Badge>)
+                  : <span className="hx-muted">None</span>}
+              </div>
+            </div>
+            <div>
+              <div className="hx-label">Skipped (already there)</div>
+              <div className="lv-codes">
+                {defaultsResult.skipped?.length
+                  ? defaultsResult.skipped.map((c) => <Badge key={c} color="gray">{c}</Badge>)
+                  : <span className="hx-muted">None</span>}
+              </div>
+            </div>
+          </>
+        )}
+      </Modal>
+    </Page>
+  );
 }

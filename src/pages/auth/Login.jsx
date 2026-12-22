@@ -2,7 +2,11 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "../../styles/login.css";
+import "./authExtra.css";
 import BrandMark, { BRAND_NAME } from "../../components/BrandMark";
+import useAuthLimits, { mmss } from "./authLimits";
+import { isSessionEnded, clearSessionEnded } from "./sessionNotice";
+
 const Login = () => {
   const navigate = useNavigate();
   const { login, sendOtp, verifyOtp, sendResetLink } = useAuth();
@@ -25,7 +29,20 @@ const Login = () => {
   const [countdown, setCountdown] = useState(0);
   const [showPass, setShowPass] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  // Sent back here after a 401: say so (the flag is cleared after the first render).
+  const [sessionEnded, setSessionEnded] = useState(isSessionEnded);
   const otpRefs = useRef([]);
+  const limits = useAuthLimits();
+  const blockedMs = limits.blockedFor(email);
+  const blocked = blockedMs > 0;
+  const blockKind = limits.kindFor(email);
+  const rateBlocked = limits.kindFor("") === "rate" && limits.blockedFor("") > 0;
+
+  useEffect(() => { clearSessionEnded(); }, []);
+
+  /** The API's message, or the 423 / 429 message caught by useAuthLimits. */
+  const failText = (result) => limits.takeMessage() || result.message;
 
   useEffect(() => {
     if (countdown > 0) {
@@ -58,7 +75,9 @@ const Login = () => {
   // ── PASSWORD LOGIN ────────────────────────────────────────────────────────
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
+    if (blocked) return;
     setErrorMsg("");
+    setSessionEnded(false);
     setLoading(true);
     const result = await login(email, password);
     setLoading(false);
@@ -67,15 +86,16 @@ const Login = () => {
     } else if (result.code === "LeftCompany") {
       showLeft(result.message);
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(failText(result));
       triggerShake();
     }
   };
   // ── SEND OTP ──────────────────────────────────────────────────────────────
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || blocked) return;
     setErrorMsg("");
+    setSessionEnded(false);
     setOtpLoading(true);
     const result = await sendOtp(email);
     setOtpLoading(false);
@@ -84,7 +104,7 @@ const Login = () => {
       setCountdown(30);
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(failText(result));
       triggerShake();
     }
   };
@@ -93,7 +113,7 @@ const Login = () => {
   const handleOtpLogin = async (e) => {
     e.preventDefault();
     const code = otp.join("");
-    if (code.length < 6) return;
+    if (code.length < 6 || blocked) return;
     setErrorMsg("");
     setLoading(true);
     const result = await verifyOtp(email, code);
@@ -103,7 +123,7 @@ const Login = () => {
     } else if (result.code === "LeftCompany") {
       showLeft(result.message);
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(failText(result));
       triggerShake();
       setOtp(["", "", "", "", "", ""]);
       otpRefs.current[0]?.focus();
@@ -112,12 +132,13 @@ const Login = () => {
 
   // ── RESEND OTP ────────────────────────────────────────────────────────────
   const handleResendOtp = async () => {
+    if (blocked) return;
     setErrorMsg("");
     setOtp(["", "", "", "", "", ""]);
     setCountdown(30);
     const result = await sendOtp(email);
     if (!result.success) {
-      setErrorMsg(result.message);
+      setErrorMsg(failText(result));
       triggerShake();
     } else {
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
@@ -133,9 +154,10 @@ const Login = () => {
     const result = await sendResetLink(resetEmail);
     setResetLoading(false);
     if (result.success) {
+      setResetMessage(result.message || "If this email is registered, we have sent a reset link.");
       setView("forgot-sent");
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(failText(result));
       triggerShake();
     }
   };
@@ -202,8 +224,22 @@ const Login = () => {
                 </button>
               </div>
 
+              {sessionEnded && !errorMsg && (
+                <div className="au-info" role="status">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                  <span>Your session ended. Please sign in again.</span>
+                </div>
+              )}
+
               {errorMsg && (
                 <div className="au-error" role="alert">{errorIcon}<span>{errorMsg}</span></div>
+              )}
+
+              {blocked && (
+                <div className="au-wait">
+                  {blockKind === "rate" ? "Too many attempts from this device." : "Sign-in is paused for this email."}
+                  {" "}Try again in <strong>{mmss(blockedMs)}</strong>.
+                </div>
               )}
 
               {/* ── Password ── */}
@@ -235,9 +271,11 @@ const Login = () => {
                       Forgot password?
                     </button>
                   </div>
-                  <button type="submit" className="au-btn" disabled={loading}>
-                    {loading ? <><span className="au-spinner" aria-hidden="true" /> Signing in…</> : "Sign in"}
+                  <button type="submit" className="au-btn" disabled={loading || blocked}>
+                    {loading ? <><span className="au-spinner" aria-hidden="true" /> Signing in…</>
+                      : blocked ? "Please wait" : "Sign in"}
                   </button>
+                  <p className="au-small au-center">After 5 wrong tries, sign-in waits 15 minutes.</p>
                 </form>
               )}
 
@@ -253,7 +291,7 @@ const Login = () => {
                         onFocus={() => setFocused("otp-email")} onBlur={() => setFocused(null)}
                         required disabled={otpSent} />
                       {!otpSent
-                        ? <button type="submit" className="au-btn-side" disabled={otpLoading || !email}>{otpLoading ? "Sending…" : "Send code"}</button>
+                        ? <button type="submit" className="au-btn-side" disabled={otpLoading || !email || blocked}>{otpLoading ? "Sending…" : "Send code"}</button>
                         : <button type="button" className="au-btn-side" onClick={() => { setOtpSent(false); setOtp(["", "", "", "", "", ""]); setErrorMsg(""); }}>Change</button>
                       }
                     </div>
@@ -280,13 +318,15 @@ const Login = () => {
                       <div className="au-otp-resend" aria-live="polite">
                         {countdown > 0
                           ? <>You can resend the code in <strong>{countdown}s</strong></>
-                          : <>No code yet? <button type="button" className="au-link au-link-inline" onClick={handleResendOtp}>Resend code</button></>
+                          : <>No code yet? <button type="button" className="au-link au-link-inline" onClick={handleResendOtp} disabled={blocked}>Resend code</button></>
                         }
                       </div>
                       <button type="submit" className="au-btn"
-                        disabled={loading || otp.join("").length < 6}>
-                        {loading ? <><span className="au-spinner" aria-hidden="true" /> Checking code…</> : "Sign in"}
+                        disabled={loading || blocked || otp.join("").length < 6}>
+                        {loading ? <><span className="au-spinner" aria-hidden="true" /> Checking code…</>
+                          : blocked ? "Please wait" : "Sign in"}
                       </button>
+                      <p className="au-small au-center">After 5 wrong codes, sign-in waits 15 minutes.</p>
                     </div>
                   )}
                 </form>
@@ -327,7 +367,7 @@ const Login = () => {
                     onFocus={() => setFocused("reset-email")} onBlur={() => setFocused(null)}
                     required autoFocus />
                 </div>
-                <button type="submit" className="au-btn" disabled={resetLoading || !resetEmail}>
+                <button type="submit" className="au-btn" disabled={resetLoading || !resetEmail || rateBlocked}>
                   {resetLoading
                     ? <><span className="au-spinner" aria-hidden="true" /> Sending link…</>
                     : "Send reset link"}
@@ -363,8 +403,11 @@ const Login = () => {
                 </svg>
               </div>
               <h2 className="au-title">Check your inbox</h2>
-              <p className="au-sub">
-                We sent a reset link to <strong>{resetEmail}</strong>. Open it within 15 minutes to set a new password.
+              <p className="au-sub" role="status">
+                {resetMessage || "If this email is registered, we have sent a reset link."}
+              </p>
+              <p className="au-small">
+                Email used: <strong>{resetEmail}</strong>. The link works for 15 minutes.
               </p>
 
               <p className="au-small">
@@ -383,6 +426,7 @@ const Login = () => {
           )}
 
         </div>
+        <p className="au-foot">After a long time without use, your session ends and you sign in again.</p>
       </main>
     </div>
   );
